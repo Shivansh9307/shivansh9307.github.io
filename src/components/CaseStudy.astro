@@ -1,0 +1,563 @@
+---
+import { fact, fill, repoUrl, source } from "../lib/facts";
+import { GATES, type Study } from "../content/studies";
+
+interface Props {
+  study: Study;
+}
+const { study } = Astro.props;
+const media = (slug: string) => `/media/${study.id}/${slug}`;
+const headingId = `${study.id}-title`;
+---
+
+<section id={study.id} class="study section" aria-labelledby={headingId}>
+  <div class="wrap study-head reveal">
+    <p class="eyebrow">Case study {study.index}</p>
+    <p class:list={["data-label", study.dataTone]}>{study.dataLabel}</p>
+    <h2 id={headingId}>{study.title}</h2>
+    <p class="lede">{fill(study.lede)}</p>
+    <ul class="chips">
+      {study.chips.map(([v, l]) => <li class="chip"><b>{fill(v)}</b> {l}</li>)}
+    </ul>
+    <p class="repo-link">
+      <a class="btn" href={repoUrl(study.repo)} rel="noopener">Read the code and evidence on GitHub</a>
+    </p>
+  </div>
+
+  <div class="band study-band">
+    <div class="wrap study-grid">
+      <div class="stage-col">
+        <figure class="stage" data-stage>
+          <div class="frame">
+            <video
+              data-video
+              muted
+              playsinline
+              loop
+              preload="none"
+              data-poster={`${media(study.chapters[0].slug)}-poster.webp`}
+              aria-label={`${study.title}: ${study.chapters[0].alt}`}
+            >
+              <track kind="captions" srclang="en" label="English" src={`${media(study.chapters[0].slug)}.vtt`} />
+            </video>
+          </div>
+          <div class="controls">
+            <ol class="chapter-buttons" aria-label="Chapters">
+              {
+                study.chapters.map((c, i) => (
+                  <li>
+                    <button type="button" data-goto={i} aria-current={i === 0 ? "true" : undefined}>
+                      <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                      <span class="sr-only">Play chapter {i + 1}: {c.title}</span>
+                    </button>
+                  </li>
+                ))
+              }
+            </ol>
+            <div class="toggles">
+              <button type="button" class="ctl" data-play aria-pressed="false">Play</button>
+              <button type="button" class="ctl" data-cc aria-pressed="false">Captions</button>
+            </div>
+          </div>
+          <figcaption class="provenance">{study.provenance}</figcaption>
+        </figure>
+      </div>
+
+      <ol class="chapters">
+        {
+          study.chapters.map((c, i) => (
+            <li class="chapter" id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt}>
+              <p class="eyebrow">Chapter {i + 1}</p>
+              <h3>{c.title}</h3>
+              {c.body.map((p) => <p>{fill(p)}</p>)}
+              <div class="inline-media">
+                <button type="button" class="poster-btn" data-inline={i} aria-label={`Play chapter ${i + 1}: ${c.alt}`}>
+                  <picture>
+                    <source srcset={`${media(c.slug)}-poster.avif`} type="image/avif" />
+                    <img src={`${media(c.slug)}-poster.webp`} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+                  </picture>
+                  <span class="play-badge" aria-hidden="true">▶ Play</span>
+                </button>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+  <div class="wrap proof reveal">
+    {
+      study.id === "agent" && (
+        <div class="gates">
+          <h3>The eight gates, as run on {fact("agt.date")}</h3>
+          <table>
+            <caption class="sr-only">Verification gates G0 to G7 with result and duration</caption>
+            <thead>
+              <tr><th scope="col">Gate</th><th scope="col">What it checks</th><th scope="col">Result</th><th scope="col" class="num">Time</th></tr>
+            </thead>
+            <tbody>
+              {GATES.map(([id, name, f]) => (
+                <tr>
+                  <td class="mono">{id}</td>
+                  <td>{name}</td>
+                  <td><span class="pass">PASS</span></td>
+                  <td class="num mono"><a href={source(f).href} rel="noopener">{fact(f)}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    <h3>What it proves, and where to check</h3>
+    <table class="evidence">
+      <caption class="sr-only">Each claim with its value and the file and line it comes from</caption>
+      <thead>
+        <tr><th scope="col">Claim</th><th scope="col">Value</th><th scope="col">Source</th></tr>
+      </thead>
+      <tbody>
+        {
+          study.evidence.map((r) => {
+            const s = source(r.fact);
+            return (
+              <tr>
+                <td>{r.claim}</td>
+                <td class="mono value">{fill(r.value)}</td>
+                <td><a class="mono src" href={s.href} rel="noopener" data-pending={s.pending ? "true" : undefined}>{s.label}</a></td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+    <p class="data-note"><strong>Data.</strong> {fill(study.dataNote)}</p>
+  </div>
+</section>
+
+<style>
+  .study-head {
+    margin-bottom: clamp(36px, 5vw, 56px);
+  }
+  .data-label {
+    display: inline-block;
+    margin: 0 0 18px;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font: 600 0.74rem/1.3 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .data-label.real {
+    background: #e3f0ea;
+    color: var(--green);
+  }
+  .data-label.synthetic {
+    background: #f6ecd8;
+    color: var(--amber);
+  }
+  .lede {
+    max-width: 780px;
+    margin: 18px 0 24px;
+    font-size: 1.2rem;
+    color: var(--graphite);
+  }
+  .repo-link {
+    margin: 26px 0 0;
+  }
+  .study-band {
+    padding-block: clamp(40px, 6vw, 80px);
+  }
+  .study-grid {
+    display: grid;
+    gap: 40px;
+  }
+  .stage-col {
+    display: none;
+  }
+  .chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 56px;
+  }
+  .chapter h3 {
+    font-size: 1.6rem;
+    margin-bottom: 14px;
+    color: var(--band-text);
+  }
+  .chapter p:not(.eyebrow) {
+    color: #d9dce1;
+    max-width: 62ch;
+  }
+  .poster-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 0;
+    border: 1px solid var(--band-rule);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+    cursor: pointer;
+    aspect-ratio: 16 / 9;
+  }
+  .poster-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .play-badge {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(18, 20, 23, 0.86);
+    color: var(--band-text);
+    font: 600 0.8rem/1 var(--mono);
+  }
+  .inline-media :global(video) {
+    width: 100%;
+    margin-top: 18px;
+    border-radius: 10px;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+
+  @media (min-width: 960px) {
+    .study-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      gap: 56px;
+      align-items: start;
+    }
+    .stage-col {
+      display: block;
+      order: 2;
+      position: sticky;
+      top: 88px;
+    }
+    .chapters {
+      order: 1;
+      gap: 0;
+    }
+    .chapter {
+      min-height: 46vh;
+      padding-block: 6vh;
+    }
+    .chapter:not(.active) h3,
+    .chapter:not(.active) p:not(.eyebrow) {
+      color: var(--band-muted);
+      transition: color 300ms var(--ease);
+    }
+    .chapter:first-child {
+      padding-top: 0;
+    }
+    .inline-media {
+      display: none;
+    }
+  }
+  @media (min-width: 960px) and (prefers-reduced-motion: reduce) {
+    .stage-col {
+      position: static;
+    }
+    .chapter {
+      min-height: 0;
+      padding-block: 0 48px;
+    }
+  }
+  .frame {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--band-rule);
+    background: #000;
+    aspect-ratio: 16 / 9;
+  }
+  .frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .chapter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .chapter-buttons button,
+  .ctl {
+    min-width: 44px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--band-rule);
+    background: var(--band-2);
+    color: var(--band-muted);
+    font: 600 0.82rem/1 var(--mono);
+    cursor: pointer;
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .chapter-buttons button:hover,
+  .ctl:hover {
+    color: var(--band-text);
+  }
+  .chapter-buttons button[aria-current="true"] {
+    background: var(--band-green);
+    border-color: var(--band-green);
+    color: var(--band);
+  }
+  .ctl[aria-pressed="true"] {
+    color: var(--band-text);
+    border-color: var(--band-muted);
+  }
+  .toggles {
+    display: flex;
+    gap: 6px;
+  }
+  .provenance {
+    margin-top: 12px;
+    font: 400 0.8rem/1.5 var(--mono);
+    color: var(--band-muted);
+  }
+
+  .proof {
+    padding-top: clamp(48px, 6vw, 72px);
+  }
+  .proof h3 {
+    margin-bottom: 18px;
+  }
+  .gates {
+    margin-bottom: 56px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.98rem;
+  }
+  th {
+    text-align: left;
+    font: 600 0.72rem/1.3 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--graphite);
+    padding: 0 12px 10px 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  td {
+    padding: 12px 12px 12px 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .num {
+    text-align: right;
+  }
+  .value {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .src {
+    font-size: 0.82rem;
+    word-break: break-all;
+  }
+  .pass {
+    font: 700 0.75rem/1 var(--mono);
+    color: var(--green);
+    letter-spacing: 0.08em;
+  }
+  .data-note {
+    margin-top: 28px;
+    max-width: 820px;
+    padding: 16px 20px;
+    border-left: 3px solid var(--rule);
+    background: var(--paper-2);
+    color: var(--graphite);
+  }
+  @media (max-width: 640px) {
+    .evidence thead {
+      display: none;
+    }
+    .evidence tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .evidence td {
+      border: 0;
+      padding: 0;
+    }
+    .evidence td:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script>
+  type Stage = {
+    root: HTMLElement;
+    video: HTMLVideoElement;
+    chapters: HTMLElement[];
+    buttons: HTMLButtonElement[];
+    play: HTMLButtonElement;
+    cc: HTMLButtonElement;
+    active: number;
+    userPaused: boolean;
+    captions: boolean;
+    loaded: number;
+  };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const desktop = matchMedia("(min-width: 960px)");
+  const AV1 = 'video/webm; codecs="av01.0.08M.10"';
+
+  const sourcesFor = (base: string, wide: boolean) => {
+    const s1 = document.createElement("source");
+    s1.src = `${base}-${wide ? 1080 : 720}.webm`;
+    s1.type = AV1;
+    const s2 = document.createElement("source");
+    s2.src = `${base}-720.mp4`;
+    s2.type = "video/mp4";
+    return [s1, s2];
+  };
+
+  const setCaptions = (v: HTMLVideoElement, on: boolean) => {
+    for (const t of Array.from(v.textTracks)) t.mode = on ? "showing" : "hidden";
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>(".study")) {
+    const stageEl = root.querySelector<HTMLElement>("[data-stage]")!;
+    const s: Stage = {
+      root,
+      video: stageEl.querySelector("video")!,
+      chapters: Array.from(root.querySelectorAll<HTMLElement>(".chapter")),
+      buttons: Array.from(stageEl.querySelectorAll<HTMLButtonElement>("[data-goto]")),
+      play: stageEl.querySelector("[data-play]")!,
+      cc: stageEl.querySelector("[data-cc]")!,
+      active: 0,
+      userPaused: false,
+      captions: false,
+      loaded: -1,
+    };
+
+    const syncPlay = () => {
+      const playing = !s.video.paused;
+      s.play.textContent = playing ? "Pause" : "Play";
+      s.play.setAttribute("aria-pressed", String(playing));
+    };
+    s.video.addEventListener("play", syncPlay);
+    s.video.addEventListener("pause", syncPlay);
+
+    const load = (i: number, autoplay: boolean) => {
+      s.active = i;
+      s.buttons.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+      s.chapters.forEach((c, j) => c.classList.toggle("active", j === i));
+      if (s.loaded !== i) {
+        const ch = s.chapters[i];
+        const base = ch.dataset.base!;
+        const wide = s.video.clientWidth * devicePixelRatio > 1000;
+        s.video.pause();
+        s.video.querySelectorAll("source").forEach((n) => n.remove());
+        s.video.prepend(...sourcesFor(base, wide));
+        s.video.poster = `${base}-poster.webp`;
+        s.video.setAttribute("aria-label", ch.dataset.alt ?? "");
+        const track = s.video.querySelector("track")!;
+        track.src = `${base}.vtt`;
+        s.video.load();
+        s.loaded = i;
+        s.video.addEventListener("loadedmetadata", () => setCaptions(s.video, s.captions), { once: true });
+      }
+      if (autoplay) s.video.play().catch(() => {});
+    };
+
+    const canAuto = () => !reduced.matches && !s.userPaused;
+
+    s.buttons.forEach((b, i) =>
+      b.addEventListener("click", () => {
+        s.userPaused = false;
+        load(i, true);
+        s.chapters[i].scrollIntoView({ block: "center", behavior: reduced.matches ? "auto" : "smooth" });
+      }),
+    );
+    s.play.addEventListener("click", () => {
+      if (s.loaded < 0) load(s.active, false);
+      if (s.video.paused) {
+        s.userPaused = false;
+        s.video.play().catch(() => {});
+      } else {
+        s.userPaused = true;
+        s.video.pause();
+      }
+    });
+    s.cc.addEventListener("click", () => {
+      s.captions = !s.captions;
+      s.cc.setAttribute("aria-pressed", String(s.captions));
+      setCaptions(s.video, s.captions);
+    });
+
+    // Desktop: the chapter in the middle of the viewport drives the sticky stage.
+    const chapterIO = new IntersectionObserver(
+      (entries) => {
+        if (!desktop.matches) return;
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const i = Number((e.target as HTMLElement).dataset.chapter);
+          if (i !== s.active || s.loaded < 0) load(i, canAuto());
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    s.chapters.forEach((c) => chapterIO.observe(c));
+
+    // The first poster is fetched only when the desktop stage is about to be seen.
+    new IntersectionObserver(
+      (entries, obs) => {
+        if (entries.some((e) => e.isIntersecting) && desktop.matches) {
+          if (!s.video.poster && s.video.dataset.poster) s.video.poster = s.video.dataset.poster;
+          obs.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    ).observe(stageEl);
+
+    // Pause when the stage leaves the viewport, so nothing plays unseen.
+    new IntersectionObserver((entries) => {
+      for (const e of entries) if (!e.isIntersecting && !s.video.paused) s.video.pause();
+    }).observe(stageEl);
+
+    // Mobile: each chapter's poster swaps for a player on tap; nothing loads until then.
+    for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-inline]")) {
+      btn.addEventListener("click", () => {
+        const ch = s.chapters[Number(btn.dataset.inline)];
+        const base = ch.dataset.base!;
+        const v = document.createElement("video");
+        v.controls = true;
+        v.muted = true;
+        v.playsInline = true;
+        v.loop = true;
+        v.poster = `${base}-poster.webp`;
+        v.setAttribute("aria-label", ch.dataset.alt ?? "");
+        v.append(...sourcesFor(base, false));
+        const t = document.createElement("track");
+        t.kind = "captions";
+        t.srclang = "en";
+        t.label = "English";
+        t.src = `${base}.vtt`;
+        v.append(t);
+        btn.replaceWith(v);
+        v.play().catch(() => {});
+      });
+    }
+  }
+</script>

@@ -24,7 +24,11 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # check-facts needs the source repos cloned locally, so it skips itself here; it runs on the machine that builds.
       - run: npm run build
+        env:
+          PUBLIC_ASK_ENDPOINT: ${{ vars.PUBLIC_ASK_ENDPOINT }}
+          PUBLIC_TURNSTILE_SITEKEY: ${{ vars.PUBLIC_TURNSTILE_SITEKEY }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

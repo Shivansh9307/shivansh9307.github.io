@@ -1,0 +1,705 @@
+---
+import { Picture } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import CaseStudy from "../components/CaseStudy.astro";
+import Ask from "../components/Ask.tsx";
+import { studies } from "../content/studies";
+import { STATIC_ANSWERS, trail } from "../content/ask";
+import cv from "../content/cv.json";
+import { bold, fact, source } from "../lib/facts";
+import execSummary from "../assets/fin-executive-summary.png";
+import portrait from "../assets/portrait.jpg";
+
+const ENDPOINT = import.meta.env.PUBLIC_ASK_ENDPOINT ?? "";
+const SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
+const CV_PDF = "/Shivansh_Chauhan_CV.pdf";
+
+const HOW = [
+  {
+    title: "Tie every figure to its source",
+    body: `In the finance model, ${fact("fin.releases")} releases tie to the published files on rows and exact sums, and the controls are tested by planting errors that must turn them red. At Koru Green, the same habit found a 7.5% revenue understatement risk.`,
+    refs: [["fin.releases", "file control"], ["fin.negative", "negative control"]],
+  },
+  {
+    title: "Model for the question, and guard the grain",
+    body: "Star schemas in both projects. Plans and budgets answer only at the grain they exist at: below it they return BLANK, not a coarser number repeated.",
+    refs: [["fin.grain_fn", "Grain.BelowGrain"], ["agt.grain", "budget grain guard"]],
+  },
+  {
+    title: "Test the model against something independent",
+    body: `${fact("fin.dax")} DAX tests are compared with SQL that shares nothing with the model. The agent cannot ship until ${fact("agt.assertions")} DAX assertions match within ±0.01 and every RLS scenario holds.`,
+    refs: [["fin.dax", "dax_tests.csv"], ["agt.assertions", "verification report"]],
+  },
+  {
+    title: "Say what is not proved",
+    body: `The finance project's service route is "${fact("fin.service").toLowerCase()}", and the ${fact("fin.limits")} plan cells I could not explain are named. The agent's RLS uses a CUSTOMDATA() shim, and the case study says so.`,
+    refs: [["fin.service", "productionisation"], ["fin.limits", "limitations"]],
+  },
+];
+
+const ARCHIVE = [
+  { name: "Northstar", repo: "northstar-causal-demand-analytics", line: "Causal promotion analytics on a synthetic UK grocery estate: difference-in-differences, forecasting and inventory optimisation, in Python, DuckDB and Power BI." },
+  { name: "Compliance Radar", repo: "compliance-radar", line: "Compliance triage on UK Companies House data: a layered SQL pipeline, risk flags, LLM extraction and a Power BI dashboard." },
+  { name: "Atlas Analytics", repo: "atlas-analytics", line: "Multi-agent analytics in which a deterministic Python engine, never an LLM, produces every number, with a provenance ledger and a gated pipeline." },
+  { name: "RAG document chat", repo: "rag-Chatbot-llm", line: "Chat with your own documents, with answers cited to file and page: FastAPI, ChromaDB, OpenAI and a Next.js front end." },
+  { name: "Food and beverage sales", repo: "Sales-analysis-of-food-and-beverage", line: "A Power BI dashboard on a food and beverage sales dataset: revenue, category trends and sales performance." },
+];
+const items = trail();
+---
+
+<Base>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">Shivansh Chauhan</a>
+      <nav aria-label="Sections">
+        <a href="#finance">Work</a>
+        <a href="#ask">Ask</a>
+        <a href="#experience" class="hide-sm">Experience</a>
+        <a href="#contact" class="hide-sm">Contact</a>
+        <a href={CV_PDF} class="cv" download>CV</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Data &amp; BI Analyst · London</p>
+          <h1>I build Power BI reporting that ties to source, and I prove it.</h1>
+          <p class="hero-lede">
+            Over six years across product analytics, MIS and enterprise reporting, most recently as Senior Analyst building Power BI reporting
+            for Emirates Global Aluminium. Two current projects show the method end to end, with the evidence committed.
+          </p>
+          <ul class="chips">
+            <li class="chip"><b>{fact("fin.releases")}</b> releases tied</li>
+            <li class="chip"><b>{fact("fin.dax")}</b> DAX tests</li>
+            <li class="chip"><b>{fact("agt.gates")}</b> verification gates</li>
+          </ul>
+          <div class="ctas">
+            <a class="btn primary" href="#finance">See the work</a>
+            <a class="btn" href={CV_PDF} download>Download CV</a>
+            <a class="btn" href="#ask">Ask about my work</a>
+          </div>
+          <p class="rtw">Full right to work in the UK, no sponsorship required.</p>
+        </div>
+        <figure class="hero-shot band">
+          <Picture
+            src={execSummary}
+            formats={["avif", "webp"]}
+            widths={[400, 640, 960, 1280]}
+            sizes="(min-width: 960px) 600px, calc(100vw - 40px)"
+            alt="Executive summary page of the UK Group Finance report: 2025-26 outturn, DEL plan, variance and variance per cent, with outturn by year and by department."
+            loading="eager"
+            fetchpriority="high"
+          />
+          <figcaption>UK Group Finance Reporting · executive summary, as committed in the repo's screenshots</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    {studies.map((s) => <CaseStudy study={s} />)}
+
+    <section id="ask" class="section ask-section" aria-labelledby="ask-title">
+      <div class="wrap ask-grid">
+        <div class="section-head reveal">
+          <p class="eyebrow">Ask about my work</p>
+          <h2 id="ask-title">Questions answered from my CV and repos, with sources</h2>
+          <p>
+            Every answer cites the file it comes from. If the evidence isn't there, it says so rather than guess. It runs on Google's Gemini
+            API, over an index of the two repos and my CV.
+          </p>
+          <details class="how">
+            <summary>How this works, and what happens to your question</summary>
+            <p>
+              Your question is matched against an index of my CV and the two repos. The closest passages go to the model with an instruction
+              to answer only from them and to cite each one. Before an answer is shown, a check confirms that every citation exists and that every
+              number in the answer appears in a cited passage; if not, you get a refusal instead.
+            </p>
+            <p>
+              Questions are sent to Google's Gemini API to generate answers; on the free tier Google may use them to improve its products. Don't
+              enter personal information. I store only anonymous usage counts. Limits: 500 characters a question and a few questions a visit.
+            </p>
+          </details>
+        </div>
+        <div class="ask-panel reveal">
+          <Ask client:visible endpoint={ENDPOINT} sitekey={SITEKEY} answers={STATIC_ANSWERS} />
+        </div>
+      </div>
+      <div class="wrap trail reveal">
+        <h3>Evidence trail</h3>
+        <p class="muted">The headline figures on this page, each with the file and line it comes from. No model involved.</p>
+        <table>
+          <thead><tr><th scope="col">Claim</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
+          <tbody>
+            {
+              items.map((t) => (
+                <tr>
+                  <td>{t.claim}</td>
+                  <td class="mono value">{t.value}</td>
+                  <td><a class="mono src" href={t.href} rel="noopener">{t.label}</a></td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="how" class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">How I work</p>
+          <h2 id="how-title">Four habits, each one checkable</h2>
+        </div>
+        <ol class="how-grid">
+          {
+            HOW.map((h, i) => (
+              <li class="reveal">
+                <span class="mono n">{String(i + 1).padStart(2, "0")}</span>
+                <h3>{h.title}</h3>
+                <p>{h.body}</p>
+                <p class="mono how-refs">
+                  {h.refs.map(([id, label], j) => (
+                    <>
+                      {j > 0 && " · "}
+                      <a href={source(id).href} rel="noopener">{label}</a>
+                    </>
+                  ))}
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="experience" class="section" aria-labelledby="exp-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Experience</p>
+          <h2 id="exp-title">Paid roles, most recent first</h2>
+        </div>
+        <ol class="timeline">
+          {
+            cv.experience.map((e) => (
+              <li class="reveal">
+                <div class="when mono">
+                  {e.dates}
+                  <span>{e.loc}</span>
+                </div>
+                <div>
+                  <h3>
+                    {e.title}, {e.company}
+                  </h3>
+                  {e.sub && <p class="sub">{e.sub}</p>}
+                  <ul>
+                    {e.bullets.map((b) => <li set:html={bold(b)} />)}
+                  </ul>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="skills" class="section" aria-labelledby="skills-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Skills</p>
+          <h2 id="skills-title">As listed on my CV</h2>
+        </div>
+        <dl class="skills reveal">
+          {
+            cv.skills.map((s) => (
+              <div>
+                <dt>{s.group}</dt>
+                <dd>{s.items}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <section id="education" class="section" aria-labelledby="edu-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Education</p>
+          <h2 id="edu-title">Education</h2>
+        </div>
+        <ul class="edu">
+          {
+            cv.education.map((e) => (
+              <li class="reveal">
+                <div class="when mono">{e.dates}</div>
+                <div>
+                  <h3>{e.degree}</h3>
+                  <p class="sub">{e.school}</p>
+                  {e.bullets.length > 0 && <ul>{e.bullets.map((b) => <li set:html={bold(b)} />)}</ul>}
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section id="archive" class="section" aria-labelledby="archive-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">More on GitHub</p>
+          <h2 id="archive-title">Earlier projects</h2>
+          <p>Public repos from before the two projects above. Each README has the detail.</p>
+        </div>
+        <ul class="archive reveal">
+          {
+            ARCHIVE.map((a) => (
+              <li>
+                <a href={`https://github.com/Shivansh9307/${a.repo}`} rel="noopener">{a.name}</a>
+                <span>{a.line}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section id="contact" class="section contact band" aria-labelledby="contact-title">
+      <div class="wrap contact-grid">
+        <div class="reveal">
+          <p class="eyebrow">Contact</p>
+          <h2 id="contact-title">Hiring for a BI or data role?</h2>
+          <p class="muted contact-lede">London based, with full right to work in the UK and no sponsorship required.</p>
+          <ul class="contact-links">
+            <li><a href="mailto:shivansh369.chauhan@gmail.com">shivansh369.chauhan@gmail.com</a></li>
+            <li><a href="https://www.linkedin.com/in/chauhan-shivansh" rel="noopener">LinkedIn</a></li>
+            <li><a href="https://github.com/Shivansh9307" rel="noopener">GitHub</a></li>
+            <li><a href={CV_PDF} download>Download CV (PDF)</a></li>
+          </ul>
+        </div>
+        <Picture src={portrait} formats={["avif", "webp"]} widths={[240, 480]} sizes="240px" alt="Shivansh Chauhan" class="portrait" loading="lazy" />
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>
+        © 2026 Shivansh Chauhan · Built with Astro · <a href="https://github.com/Shivansh9307/shivansh9307.github.io" rel="noopener">Source</a> ·
+        Analytics by GoatCounter, without cookies
+      </p>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(247, 245, 240, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 60px;
+    gap: 16px;
+  }
+  .brand {
+    font: 600 1.1rem/1 var(--serif);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .nav nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 2.4vw, 26px);
+  }
+  .nav nav a {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+  .nav nav a:hover {
+    color: var(--green);
+  }
+  .nav .cv {
+    padding: 7px 14px;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+  }
+  @media (max-width: 560px) {
+    .hide-sm {
+      display: none;
+    }
+  }
+
+  .hero {
+    padding-block: clamp(48px, 8vw, 112px) clamp(64px, 8vw, 112px);
+  }
+  .hero-grid {
+    display: grid;
+    gap: 48px;
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 64px;
+    }
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4.1rem);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
+  .hero-lede {
+    margin: 24px 0 28px;
+    max-width: 56ch;
+    font-size: 1.15rem;
+    color: var(--graphite);
+  }
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 30px;
+  }
+  .rtw {
+    margin-top: 20px;
+    font-size: 0.92rem;
+    color: var(--graphite);
+  }
+  .hero-shot {
+    margin: 0;
+    padding: clamp(12px, 2vw, 20px);
+    border-radius: 14px;
+  }
+  .hero-shot :global(img) {
+    border-radius: 6px;
+    width: 100%;
+  }
+  .hero-shot figcaption {
+    margin-top: 12px;
+    font: 400 0.78rem/1.4 var(--mono);
+    color: var(--band-muted);
+  }
+
+  .ask-section {
+    background: var(--paper-2);
+  }
+  .ask-grid {
+    display: grid;
+    gap: 32px;
+  }
+  @media (min-width: 960px) {
+    .ask-grid {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 56px;
+      align-items: start;
+    }
+  }
+  .how summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 18px;
+  }
+  .how p {
+    font-size: 0.98rem;
+    margin-top: 12px;
+  }
+  .ask-panel {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: clamp(18px, 3vw, 28px);
+  }
+  .ask-panel :global(.starters) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ask-panel :global(.starters button) {
+    padding: 9px 13px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 0.9rem/1.3 var(--sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .ask-panel :global(.starters button:hover) {
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .ask-panel :global(.log) {
+    margin-top: 20px;
+    display: grid;
+    gap: 16px;
+  }
+  .ask-panel :global(.turn) {
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+  }
+  .ask-panel :global(.turn .q) {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .ask-panel :global(.turn.error p:not(.q)) {
+    color: var(--graphite);
+  }
+  .ask-panel :global(.refs) {
+    margin: 8px 0 0;
+    padding-left: 22px;
+    font: 400 0.8rem/1.6 var(--mono);
+  }
+  .ask-panel :global(.tag) {
+    margin-top: 6px;
+    font: 400 0.74rem/1.4 var(--mono);
+    color: var(--graphite);
+  }
+  .ask-panel :global(.composer) {
+    margin-top: 20px;
+  }
+  .ask-panel :global(textarea) {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    font: 400 1rem/1.5 var(--sans);
+    resize: vertical;
+  }
+  .ask-panel :global(.row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .ask-panel :global(.count) {
+    font-size: 0.8rem;
+    color: var(--graphite);
+  }
+  .ask-panel :global(.offline) {
+    margin: 20px 0 0;
+    font-size: 0.92rem;
+  }
+  .ask-panel :global(.thinking) {
+    color: var(--graphite);
+    font-style: italic;
+  }
+  .trail {
+    margin-top: 56px;
+  }
+  .trail h3 {
+    margin-bottom: 8px;
+  }
+  .trail table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+  }
+  .trail th {
+    text-align: left;
+    font: 600 0.72rem/1.3 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--graphite);
+    padding: 0 12px 10px 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  .trail td {
+    padding: 11px 12px 11px 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .value {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .src {
+    font-size: 0.82rem;
+    word-break: break-all;
+  }
+
+  .how-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 760px) {
+    .how-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .how-grid li {
+    padding: 26px;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+  }
+  .how-grid .n {
+    color: var(--green);
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .how-grid h3 {
+    margin: 10px 0 12px;
+  }
+  .how-grid p {
+    color: var(--graphite);
+  }
+  .how-refs {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+
+  .timeline,
+  .edu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .timeline > li,
+  .edu > li {
+    display: grid;
+    gap: 8px 40px;
+    padding-block: 30px;
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 760px) {
+    .timeline > li,
+    .edu > li {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+  }
+  .when {
+    font-size: 0.85rem;
+    color: var(--graphite);
+  }
+  .when span {
+    display: block;
+    margin-top: 4px;
+  }
+  .timeline h3,
+  .edu h3 {
+    font-size: 1.35rem;
+  }
+  .sub {
+    margin: 6px 0 12px;
+    color: var(--graphite);
+    font-style: italic;
+  }
+  .timeline ul,
+  .edu ul {
+    margin: 0;
+    padding-left: 20px;
+    max-width: 75ch;
+  }
+  .timeline ul li,
+  .edu ul li {
+    margin-bottom: 8px;
+  }
+
+  .skills {
+    margin: 0;
+    display: grid;
+    gap: 0;
+  }
+  .skills > div {
+    display: grid;
+    gap: 6px 40px;
+    padding-block: 18px;
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 760px) {
+    .skills > div {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+  }
+  .skills dt {
+    font-weight: 600;
+  }
+  .skills dd {
+    margin: 0;
+    color: var(--graphite);
+    max-width: 80ch;
+  }
+
+  .archive {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .archive li {
+    display: grid;
+    gap: 4px 40px;
+    padding-block: 16px;
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 760px) {
+    .archive li {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+  }
+  .archive a {
+    font-weight: 600;
+  }
+  .archive span {
+    color: var(--graphite);
+  }
+
+  .contact {
+    border-top: 0;
+  }
+  .contact-grid {
+    display: grid;
+    gap: 40px;
+    align-items: center;
+  }
+  @media (min-width: 760px) {
+    .contact-grid {
+      grid-template-columns: minmax(0, 1fr) 240px;
+    }
+  }
+  .contact-lede {
+    margin-top: 16px;
+    font-size: 1.1rem;
+  }
+  .contact-links {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    font-size: 1.1rem;
+  }
+  .contact :global(.portrait) {
+    width: 240px;
+    border-radius: 12px;
+    filter: grayscale(0.15);
+  }
+  .footer {
+    padding-block: 28px;
+    background: var(--band);
+    color: var(--band-muted);
+    border-top: 1px solid var(--band-rule);
+    font-size: 0.85rem;
+  }
+  .footer p {
+    margin: 0;
+  }
+  .footer a {
+    color: var(--band-text);
+  }
+</style>

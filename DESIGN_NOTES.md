@@ -878,3 +878,58 @@ Green timeline entry and client-delivery card.
 and the three Northstar figures are unchanged, so `npm run og` was not re-run), and
 `NorthstarCaseStudy` — its "11 of 13 leads significant" comes from the repo README; the
 CV says only that the assumption "only partly held", which is compatible.
+
+## Post-launch revision 7: full rebuild, "Ledger" (2026-12-03)
+
+The Vite/React site (three projects, simulated demos, Framer Motion) was replaced by an Astro 5 static page built around
+two flagship projects and one rule: every figure on the page is a `facts.json` entry pinned to a file, line and commit,
+and `check-facts` fails the build if the line no longer says it.
+
+**Information architecture.** Hero → UK Group Finance Reporting → Autonomous BI Engineering Agent → Ask about my work →
+How I work → Experience → Skills → Education → More on GitHub (archive, no figures) → Contact. Northstar, Compliance
+Radar and Atlas moved to the archive list; their simulated demos were removed.
+
+**Palette (contrast against its background, WCAG 2.x).**
+
+| Token | Hex | Ratio |
+|---|---|---|
+| Ink on Paper `#F7F5F0` | `#15171C` | 16.5 |
+| Graphite on Paper | `#4A4F59` | 7.5 |
+| Ledger green on Paper | `#0B6E4F` | 5.7 (white on green button: 6.3) |
+| Adverse red on Paper | `#B3261E` | 6.0 |
+| Amber on Paper | `#8A5A00` | 5.4 |
+| Band text on Band `#121417` | `#F7F5F0` | 16.9 |
+| Band muted on Band | `#A9AEB6` | 8.3 |
+| Band green on Band | `#3FBF8F` | 8.0 |
+| Band amber on Band | `#E8B44A` | 9.7 |
+
+Inactive chapters on the band are dimmed by colour (band muted), not by opacity: opacity 0.45 failed contrast
+(2.5:1 eyebrows, 3.6:1 body) in the first Lighthouse run.
+
+**Type.** Newsreader (headings), Inter (body), JetBrains Mono (figures, eyebrows, sources), self-hosted via
+`@fontsource-variable`. Newsreader uses the `wght` axis file (58 KB) rather than `opsz` (132 KB); the switch took mobile LCP
+from 3.2 s to 2.5 s.
+
+**Footage.** Thirteen chapter clips (5 finance, 8 agent) rendered in Remotion from the repos' real screenshots and evidence,
+each with a provenance caption in-frame and under the player. Every on-screen figure is listed against its source in
+`docs/rebuild/media-provenance.md`. Corrections against the 88.5 s LinkedIn film are listed there too. Desktop: a sticky
+stage driven by the chapter at mid-viewport, with chapter buttons, Play/Pause and a Captions toggle always visible. Mobile:
+tap-to-play posters. Reduced motion: no sticky stage, no autoplay.
+
+**Ask.** A Preact island posts to a Cloudflare Worker (Gemini free tier by default, Claude Sonnet 5.5 adapter off with a
+$5 monthly cap). Answers must cite retrieved passages and every number must appear in a cited passage, or the answer is
+refused. With no endpoint configured the panel shows six prepared, hand-cited answers and the evidence trail.
+
+**Lighthouse (`astro preview`, local).**
+
+| | Before (revision 6) | After |
+|---|---|---|
+| Mobile performance | 75 | 96 |
+| Mobile LCP | 4.3 s | 2.5 s |
+| Desktop performance | 85 | 100 |
+| Desktop LCP | 1.7 s | 0.5 s |
+| Accessibility / Best practices / SEO, mobile | 100 / 96 / 100 | 100 / 100 / 100 |
+| Accessibility / Best practices / SEO, desktop | 100 / 100 / 100 | 100 / 100 / 100 |
+| Transfer, mobile | 344 KB | 283 KB |
+
+Mobile LCP is the hero paragraph, gated by font loading; the remaining gap to the 2.0 s target is the three font files.

@@ -1,5 +1,5 @@
 // Screenshot harness for the design loop.
-// Usage: node scripts/screenshot.mjs [--url http://localhost:5173] [--out shots] [--reduced]
+// Usage: node scripts/screenshot.mjs [--url http://localhost:4321] [--out shots] [--reduced]
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 
@@ -8,7 +8,7 @@ const get = (flag, dflt) => {
   const i = args.indexOf(flag)
   return i === -1 ? dflt : args[i + 1]
 }
-const url = get('--url', 'http://localhost:5173')
+const url = get('--url', 'http://localhost:4321')
 const out = get('--out', 'shots')
 const reduced = args.includes('--reduced')
 
@@ -18,7 +18,7 @@ const VIEWPORTS = [
 ]
 
 mkdirSync(out, { recursive: true })
-const browser = await chromium.launch()
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" })) // fall back to installed Chrome
 
 for (const vp of VIEWPORTS) {
   const ctx = await browser.newContext({

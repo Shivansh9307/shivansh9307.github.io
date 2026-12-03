@@ -1,0 +1,8 @@
+# Copy to .dev.vars for `wrangler dev` (gitignored). Leave TURNSTILE_SECRET empty locally to skip the check.
+GEMINI_API_KEY=
+ANTHROPIC_API_KEY=
+TURNSTILE_SECRET=
+IP_SALT=local-dev-salt
+ALLOWED_ORIGINS=http://localhost:4321,https://shivansh9307.github.io
+DAILY_LIMIT=200
+PER_IP_DAILY=200

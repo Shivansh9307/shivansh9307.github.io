@@ -30,7 +30,7 @@
 | 4c | 28.38–29.80 | TMDL Script 3 in full | REAL still | AGT | Supporting | Yes |
 | 4d | 29.80–31.72 | Empty Model view, with table boxes appearing one by one | OVERLAY (boxes drawn in over a real empty Model view) | AGT | **Discard** | The build-up is fabricated |
 | 4e | 31.72–33.72 | Model view of the 8-table star schema. Label "8 TABLES · 8 (1:\*) · HIDDEN KEYS · 3 HIERARCHIES" | REAL still (`…230111.png`) + label | AGT | **Supporting** | Yes, without the label (the "3 hierarchies" count is unverified) |
-| 5 | 33.72–36.85 | Terminal `pbir desktop refresh …`, "pbir validate … 3 pages · 24 visuals", "Power BI Desktop attached · PID 18420 · localhost:49673" | DRAWN | AGT | **Discard** | PID and port are not in the repo |
+| 5 | 33.72–36.85 | Terminal `pbir desktop refresh …`, "pbir validate … 3 pages · 24 visuals", "Power BI Desktop attached · PID 18420 · localhost:49673" | DRAWN | AGT | **Rebuilt** | Corrected 2026-12-03: localhost:49673 appears in the real DAX Studio and Tabular Editor screenshots, so it stays; PID 18420 is unevidenced and was removed |
 | 6a | 36.85–≈40.0 | AP Executive Overview with every card "(Blank)" and "Awaiting semantic model data refresh" | DRAWN (`AuthenticPbiDesktop.tsx:584,621`) | AGT | **Discard** | Fabricated state |
 | 6b | ≈40.0–42.27 | Refresh modal ticking tables to "11,588 verified rows · 0 errors" | DRAWN (`AuthenticPbiDesktop.tsx:1008`) | AGT | **Discard** | The figure 11,588 is real (local `verification-report.json`); the modal is not |
 | 6c | 42.27–≈43.5 | Report cards counting up through intermediate values ($28.8M, $46.9M, 14.4%, 0.0% at 42.77 s) | DRAWN | AGT | **Discard** | The intermediate values never existed in the model |
@@ -39,7 +39,7 @@
 | 8a | 48.50–50.52 | Report view, then the DAX query view welcome screen. Label "Read & verify live metrics" | REAL stills (`…213949.png`) + label | AGT | Supporting | Optional |
 | 8b | 50.52–55.42 | DAX query results: one row, 20 columns (Gross Invoice Spend 35107977.25, Credit Memo Amount −1600086.41, Net AP Spend 33507890.84 …), "Success (117.8 ms)". Zoom on 4 display folders | REAL still (`…225925.png`) + labels "CENT-LEVEL TIE-OUT", "4 DISPLAY FOLDERS · 20 DAX KPIS" | AGT | **Hero** | Yes. 117.8 ms is evidenced only by this screenshot |
 | 9a | 55.42–≈61.0 | DAX Studio Server Timings: Total 13 ms, FE 11 ms, SE 2 ms, 4 SE queries. Label "TRUE COLD CACHE · 13 ms" | REAL still (`…144613.png`) + label | AGT | **Supporting** | Yes, captioned as a single DAX Studio session, not the G4 benchmark (cold avg 17.5 ms) |
-| 9b | ≈61.0–≈63.0 | Code card "SET DC_KIND="AUTO" … Estimated size: rows = 8 bytes = 128". Label "CLEAN VERTIPAQ PUSHDOWN · 0 CALLBACKDATAID" | DRAWN card | AGT | **Discard** | Not verifiable from the still |
+| 9b | ≈61.0–≈63.0 | Code card "SET DC_KIND="AUTO" … Estimated size: rows = 8 bytes = 128". Label "CLEAN VERTIPAQ PUSHDOWN · 0 CALLBACKDATAID" | OVERLAY. Corrected 2026-12-03: the xmSQL text is present in the real still `Screenshot 2026-11-30 144613.png` | AGT | Supporting | Yes, as a zoom of the real still |
 | 9c | ≈63.0–65.92 | VertiPaq Analyzer table. Label "VERTIPAQ · 780.1 KB · 0 RI VIOLATIONS" | DRAWN (`AuthenticDaxStudio.tsx:147-280`) | AGT | **Discard** | 780.1 KB is real (local report); the table is redrawn |
 | 10a | 65.92–67.22 | Tabular Editor 2.29.0: model tree, roles BU_NorthAmerica, BU_Europe, BU_APAC, Dynamic_Approver; OLS panel. Label "Enforce security & standards" | REAL still (`…153428.png`) + label | AGT | **Supporting** | Yes |
 | 10b | 67.22–70.42 | Zoomed RLS expression `VAR _Custom = CUSTOMDATA() … 'DimApprover'[UserPrincipalName] = _Identity`. Label "DYNAMIC FAIL-CLOSED RLS · BUDGET ISOLATED" | OVERLAY. The text is present in the real still and matches `roles/Dynamic_Approver.tmdl` | AGT | Supporting | Yes. It shows the CUSTOMDATA shim, which ADR-0006 says should go (see mismatch 6) |
@@ -82,3 +82,9 @@ Flagged on both:
 ## CV backup
 
 `C:\Users\Shivansh\Projects\Claude\Job_application\tools\master.backup-2026-12-02.json` and `gen_pdf.backup-2026-12-02.py`. Each matches its live file by md5.
+
+## Corrections (2026-12-03)
+
+- **Shot 9b** is an overlay, not a drawn card: the xmSQL text is in the real still `Screenshot 2026-11-30 144613.png`.
+- **localhost:49673** is evidenced by the real DAX Studio and Tabular Editor screenshots. **PID 18420** is not, and the rebuilt chapter drops it.
+- How each correction was applied is in `media-provenance.md`.
