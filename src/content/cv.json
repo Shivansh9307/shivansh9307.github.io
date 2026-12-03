@@ -1,22 +1,18 @@
 {
   "headline": "Data & BI Analyst | Power BI · SQL · Python",
-  "summary": "BI and Data Analyst (MSc Business Analytics, Merit) with over six years across product analytics, MIS and enterprise reporting, most recently as Senior Analyst building Power BI reporting for Emirates Global Aluminium. Lifted onboarding conversion 14% at smallcase and cut repeat SLA breaches 15% at HCLTech, reconciling every reported figure to source.",
+  "summary": "BI and Data Analyst (MSc Business Analytics, Merit) with over six years across product analytics, MIS and enterprise reporting, most recently as Senior Analyst building Power BI reporting for Emirates Global Aluminium. Lifted onboarding conversion 14% at smallcase and cut repeat SLA breaches 15% at HCLTech, reconciling reported figures to source.",
   "skills": [
     {
-      "group": "BI & Visualisation",
-      "items": "Power BI (DAX incl. time intelligence and dynamic segmentation, Power Query, RLS, semantic modelling, star schema, TMDL/PBIP, what-if analysis), Tableau, Advanced Excel (PivotTables, XLOOKUP, SUMIFS, Power Query), self-serve dashboards, MIS, KPI and SLA reporting"
+      "group": "BI & modelling",
+      "items": "Power BI (DAX incl. time intelligence and dynamic segmentation, calculation groups, Power Query, RLS, semantic modelling, star schema, composite models and aggregations, TMDL/PBIP/PBIR, what-if analysis), Tabular Editor 2 (Best Practice Analyzer, scripting), DAX Studio (query benchmarks, VertiPaq Analyzer), SSAS Tabular, Microsoft Fabric, Tableau, Advanced Excel (PivotTables, XLOOKUP, SUMIFS, Power Query), data modelling, self-serve dashboards, MIS, KPI and SLA reporting"
     },
     {
-      "group": "Data & Engineering",
-      "items": "SQL (PostgreSQL, DuckDB), Python (pandas), data modelling, ETL, data quality, validation and reconciliation, bronze-silver-gold warehouse layers, Git and GitHub, automated testing, LLM integration"
+      "group": "Data, engineering & testing",
+      "items": "SQL (SQL Server 2022/T-SQL, PostgreSQL, DuckDB), Python (pandas), PowerShell, ETL, data quality, validation and reconciliation, bronze-silver-gold warehouse layers, automated testing (DAX against SQL, RLS impersonation), Git, GitHub Actions CI, LLM integration"
     },
     {
-      "group": "Analysis & Modelling",
-      "items": "Product analytics (event tracking, funnel and retention cohort analysis), regression, forecasting, churn analysis"
-    },
-    {
-      "group": "Domain & Governance",
-      "items": "Regulated financial services (bancassurance), Tally ERP, stakeholder requirements gathering and prioritisation"
+      "group": "Analysis & domain",
+      "items": "Product analytics (event tracking, funnel and retention cohort analysis), regression, forecasting, churn analysis, regulated financial services (bancassurance), Tally ERP, stakeholder requirements gathering and prioritisation"
     }
   ],
   "experience": [
@@ -24,7 +20,7 @@
       "title": "Business Intelligence Analyst (Intern)",
       "company": "Koru Green",
       "dates": "Sep 2024 – Nov 2024",
-      "sub": "MSc placement: royalty and revenue analytics for a music and media business",
+      "sub": "Unpaid virtual internship, part of the Aston Global Advantage module (MSc Business Analytics): royalty and revenue analytics for a music and media business",
       "loc": "Remote, UK",
       "bullets": [
         "**Found a 7.5% revenue understatement risk**: the largest revenue source (33% of income) was split across two records. Re-keyed the model on the unique identifier to remove it.",
@@ -46,10 +42,10 @@
       ]
     },
     {
-      "title": "Corporate Agency Manager",
+      "title": "Corporate Agency Manager (MIS & reporting)",
       "company": "HDFC Life",
       "dates": "Sep 2020 – Jan 2022",
-      "sub": "MIS Analyst",
+      "sub": "",
       "loc": "Lucknow, India",
       "bullets": [
         "**Produced daily, weekly and monthly MIS reporting across 5 core BFSI systems**, consolidating large operational datasets in Excel (XLOOKUP, PivotTables, SUMIFS) and **cutting report turnaround 45%**.",
@@ -86,6 +82,7 @@
       "school": "Aston University, Birmingham, UK",
       "dates": "Jan 2024 – Jan 2025",
       "bullets": [
+        "Key modules: Advanced Spreadsheets & Databases, Descriptive Analytics, Decision Models, Data Mining and Web Analytics, Software Analytics.",
         "Dissertation: natural language processing for financial fraud detection, **a 4.6× improvement in precision–recall AUC (0.14 to 0.64)**."
       ]
     },
@@ -93,9 +90,12 @@
       "degree": "BCom (Honours), Commerce & Finance",
       "school": "Amity University, Lucknow, India",
       "dates": "2013 – 2016",
-      "bullets": []
+      "bullets": [
+        "Key modules: Advanced Business Mathematics, Business Statistics, Operations Research."
+      ]
     }
   ],
+  "projectsDates": "Jan 2025 – present",
   "projects": [
     {
       "name": "UK Group Finance Reporting",

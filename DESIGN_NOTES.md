@@ -968,3 +968,95 @@ visible for only 20 px of scroll (clicking 08 scrolled it off screen). The last 
 chapter's top to 42% of the viewport instead of centring it. At 1280×600, 1440×900 and 1920×1080 the stage now stays
 fully visible for at least a fifth of the viewport while the last chapter is active, in both studies. The misaligned
 highlight outlines in agent chapters 5 to 7 are listed in `docs/rebuild/media-provenance.md`.
+
+### Revision 7b: Ask becomes a chat dock (2026-12-03)
+
+**Why.** "Ask about my work" was a full section between the case studies and "How I work". It interrupted the read, a
+visitor could reach it only by scrolling to it, and nothing marked it as AI.
+
+**What changed.**
+- **One launcher, everywhere.** An amber pill (`--band-amber`, ink sparkle, "Ask AI"; icon only below 560 px) is fixed to
+  the bottom right on every scroll position. Amber now means AI on this site: the launcher, the nav's "Ask AI", the hero
+  button and each case study's "Ask AI about this project" all carry the same sparkle. Ink on amber is 9.7:1.
+- **Opens from anywhere.** Any `data-ask` element opens the panel, and `/` does too. Desktop: a non-modal card (420 × up to
+  680 px), so the page still scrolls and the visitor can read a case study while chatting. Mobile: a modal bottom sheet
+  (88dvh) with a backdrop and the page's scroll locked. Esc, the close button or the backdrop close it, and focus returns
+  to the trigger.
+- **Context-aware starters.** The panel opens on the project the visitor is reading (the trigger's topic, or the case
+  study at mid-viewport): "Reading UK Group Finance Reporting? Try:" with that project's prepared questions first.
+- **A chat, not a form.** Bubbles, the visitor's question shown at once with a "Checking the sources…" indicator, sources
+  as numbered chips, Enter to send. The conversation is kept in `sessionStorage` for the tab. The status line says which
+  mode is on: "Live · Gemini · cited answers" or "Prepared answers, cited by hand".
+- **Disclosure stays visible.** "AI-generated with Google Gemini. Don't enter personal information." sits under the
+  composer. "How this works" (the same copy as before, put in the third person) is in the opening message.
+- **Evidence trail** moved to its own slim section (`#evidence`) after the case studies. It is still a closed `<details>`
+  and needs no JS or model. The panel links to it.
+- **No JS:** the launcher and every trigger are hidden, because the chat cannot work without JS. The trail is unaffected.
+- **Usage counts:** anonymous GoatCounter events `ask-open` and `ask-question`, with no question text.
+
+
+### Revision 7c: model switch and usage limits (2026-12-03)
+- **Visitors choose the model.** A two-option switch under the chat header: Gemini 3.5 Flash-Lite ("Faster") and
+  Gemini 4 Hydrogen ("Smarter"). The page sends only a key; the Worker's allowlist (`GEMINI_MODELS`) maps it to a model id.
+  Each answer is tagged "Answered by <model>", and the disclosure line names the model in use.
+- **Usage in the open, tucked away.** Each option shows "N left" (or "N used" while the free-tier limit isn't known); a
+  bar-chart button opens a table of today's requests per model against its daily and per-minute limits, the site-wide
+  budget and the visitor's own allowance, with the reset time (midnight Pacific) in the visitor's local time. Figures come
+  from the Worker's own anonymous counters (`GET /usage`, and with every answer); Google offers no remaining-quota API.
+- **A used-up or busy model is not a dead end.** A model at its limit is disabled until the reset and the other is
+  selected; Google's 503 "high demand" is retried once, then reported with a pointer to the other model. The panel only
+  falls back to prepared answers when every model, the site budget or the visitor's allowance is used up.
+- **Retrieval fix found while testing live:** career questions ("Where has Shivansh worked?") retrieved no CV passages,
+  because the CV says "Experience, role", not "worked". `expandQuery` in `search-options.js` adds the CV's words to such
+  queries (query side only; the offline retrieval check stays at 25 of 25). CV citations now show the passage title.
+- **Secret scanner:** `check-secrets` now knows Google's `AQ.` key format and scans `.example`, `.vars` and `.env` files,
+  after a key was briefly pasted into the tracked `worker/.dev.vars.example` (moved out before any commit).
+
+### Revision 7d: answers for harder questions, a "best available" model, no nav button (2026-12-03)
+- **The refusals were the prompt, not retrieval.** Flash-Lite answered "no evidence" to "summarise the Autonomous BI
+  Engineering Agent project; what business question has it answered; is the data real?", although the top two passages
+  were the agent README's "Business Problem" section and the CV entry ending "(synthetic data)". It replied exactly
+  `NO_EVIDENCE` (4 tokens). The old rule "if the passages do not answer the question, reply NO_EVIDENCE" read to a small
+  model as "refuse unless every part is answered". The prompt now says: answer every part the passages support and say
+  which part they don't cover; `NO_EVIDENCE` only when no passage is relevant; injection, off-topic and reference requests
+  still get `NO_EVIDENCE`. It also says the repo docs are first person ("I" is Shivansh) and that ADRs explain decisions,
+  which fixed "Why is the finance model Import rather than DirectQuery?". `check.ts` is unchanged: every citation and number
+  is still verified. Answers may run to 150 words (was 120).
+- **"Smarter" is now "best available".** Gemini 4 Hydrogen, 3.8 Flash and 3.5 Flash all returned 503 "high demand" on the
+  free tier during testing, and 4 Neon and 4 Carbon are not on it. The `smart` entry tries 3.8 Flash, then 3.5 Flash, then
+  4 Hydrogen, and if all are busy Flash-Lite answers. Every answer names the model that wrote it ("Answered by Gemini
+  3.5 Flash-Lite · the smarter models were busy").
+- **Nav "Ask AI" removed.** The floating launcher, the hero button, the case-study buttons and `/` open the chat; a fourth
+  entry point in the header was redundant.
+- **Eval:** the 30-question live eval ran for the first time (Flash-Lite, judge on); results in `ai/eval/report.md`.
+
+### Revision 7e: named tools are found, and the launcher says "(Beta)" (2026-12-03)
+- **This refusal was retrieval, not the prompt.** "Does Shivansh have any experience of working with DAX Studio?" got
+  "no evidence", although the finance tools table (`docs/rebuild.md:58-75`, "DAX Studio command line (`dscmd`) 3.6.2") and
+  the agent toolchain (`docs/OPERATIONS_AND_CLI.md:37-47`) name it. "Experience" and "working" add the career expansion
+  ("experience role"), and the CV's role passages, boosted 1.4×, scored 160 to 300 against about 24 for the two DAX Studio
+  passages, which fell outside the top 12. The model never saw them.
+- **Fix: topic focus.** `rankIds` (`worker/src/search-options.js`, used by the Worker and `ai/eval/retrieval.mjs`) takes
+  the current question's topic words (dropping "experience", "used", "tools" and similar), searches for passages holding all
+  of them, and interleaves those with the ordinary results. Questions with no topic words, or more than four, rank exactly
+  as before. A query-side synonym maps "DAX Studio" to `dscmd`. The prompt adds that a tool in a repo's tools table,
+  toolchain or gate commands is one Shivansh used. Two eval questions (DAX Studio, Tabular Editor) cover it.
+- **"Ask AI (Beta)".** The launcher says it is a beta, as releases do. On phones it is now a compact pill rather than an
+  icon, so the label is never hidden; while the hero's own buttons (with "Ask AI about my work") are on screen it
+  stays out of the way, because the wider pill would cover "Download CV".
+
+### Revision 7f: the usage table counts what Google counts, and a standby key (2026-12-03)
+- **Why it disagreed with AI Studio.** AI Studio showed about 500 Flash-Lite requests for the day; the panel showed 269. The
+  panel counted one per visitor question, while Google counts every call: each step of the "best available" chain, the
+  503 retry, the Flash-Lite fallback. The eval judge also called Google directly with the same key (about 230 calls the
+  Worker never saw), a manual counter reset during the eval left "site 25" beside "Flash-Lite 269", and the "best
+  available" row lumped three models together.
+- **Now.** The Worker counts every call Google accepts, per model id and key (`g:<day>:<slot>:<id>`), and limits are per
+  model id (`GEMINI_LIMITS`; Flash-Lite's 500 is from Google's own 429). The table lists each model under "Requests to
+  Google, per model", then "Questions" (all visitors, you), and says plainly that calls made with the key elsewhere don't
+  show. A model Google refuses for the day is skipped by the chain until the reset. The eval judge takes its own
+  `GEMINI_JUDGE_KEY` and warns when it falls back to the site's key.
+- **Standby key, not pooling.** A second key from another Google account was offered to double the allowance. Google's API
+  terms forbid getting around quota limits, and developers report projects restricted for running several free-tier
+  projects as one, so the key is a standby: used only when the main key is missing or rejected (401, 403, 400
+  `API_KEY_INVALID`), never after a 429 or 503. A unit test pins that rule.

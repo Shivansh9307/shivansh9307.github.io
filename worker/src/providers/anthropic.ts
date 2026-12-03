@@ -24,7 +24,7 @@ export function anthropic(apiKey: string, model: string): Provider {
           ],
         });
         const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-        return { text, usd: msg.usage.input_tokens * USD_IN + msg.usage.output_tokens * USD_OUT };
+        return { text, usd: msg.usage.input_tokens * USD_IN + msg.usage.output_tokens * USD_OUT, model };
       } catch (e) {
         if (e instanceof Anthropic.RateLimitError) throw new QuotaError("anthropic 429");
         throw e;

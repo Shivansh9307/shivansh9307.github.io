@@ -1,6 +1,7 @@
 ---
 import { fact, fill, repoUrl, source } from "../lib/facts";
 import { GATES, type Study } from "../content/studies";
+import { SPARKLE_SVG } from "../lib/sparkle";
 
 interface Props {
   study: Study;
@@ -16,11 +17,14 @@ const headingId = `${study.id}-title`;
     <p class:list={["data-label", study.dataTone]}>{study.dataLabel}</p>
     <h2 id={headingId}>{study.title}</h2>
     <p class="lede">{fill(study.lede)}</p>
+    <p class="takeaway"><strong>Business takeaway.</strong> {fill(study.takeaway)}</p>
+    {study.role && <p class="role">{study.role}</p>}
     <ul class="chips">
       {study.chips.map(([v, l]) => <li class="chip"><b>{fill(v)}</b> {l}</li>)}
     </ul>
     <p class="repo-link">
       <a class="btn" href={repoUrl(study.repo)} rel="noopener">Read the code and evidence on GitHub</a>
+      <button type="button" class="btn ask-trigger" data-ask={study.id} aria-haspopup="dialog"><Fragment set:html={SPARKLE_SVG} />Ask AI about this project<span class="beta">(Beta)</span></button>
     </p>
   </div>
 
@@ -162,7 +166,25 @@ const headingId = `${study.id}-title`;
     font-size: 1.2rem;
     color: var(--graphite);
   }
+  .takeaway {
+    max-width: 780px;
+    margin: 0 0 16px;
+    padding: 14px 18px;
+    border-left: 3px solid var(--green);
+    background: #e3f0ea;
+    color: var(--ink);
+    font-size: 1.05rem;
+  }
+  .role {
+    max-width: 780px;
+    margin: 0 0 22px;
+    color: var(--graphite);
+    font-weight: 500;
+  }
   .repo-link {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     margin: 26px 0 0;
   }
   .study-band {

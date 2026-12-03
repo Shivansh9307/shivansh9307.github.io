@@ -19,12 +19,15 @@ if (!existsSync(master)) {
   process.exit(check ? 0 : 1);
 }
 const m = JSON.parse(readFileSync(master, "utf8"));
+const sentence = (t) => t.charAt(0) + t.slice(1).toLowerCase();
 const cv = {
   headline: m.headline,
   summary: m.summary,
   skills: m.skills.map(([group, items]) => ({ group, items })),
   experience: m.experience.map((e) => ({ title: e.title, company: e.company, dates: e.dates, sub: e.sub, loc: e.loc, bullets: e.bullets })),
   education: m.education.map((e) => ({ degree: e.degree, school: e.school, dates: e.dates, bullets: e.bullets ?? [] })),
+  // "INDEPENDENT ANALYTICS PROJECTS | JAN 2025 – PRESENT" -> "Jan 2025 – present", shown beside the site's Projects heading.
+  projectsDates: sentence(m.projects_title.split("|")[1].trim()),
   projects: m.projects.map((p) => ({ name: p.name, url: p.url, stack: p.stack, tagline: p.tagline, bullets: p.bullets })),
 };
 const text = JSON.stringify(cv, null, 2) + "\n";

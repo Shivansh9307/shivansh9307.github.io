@@ -1,0 +1,117 @@
+---
+import { bold } from "../lib/facts";
+import type { Entry } from "../lib/timeline";
+
+interface Props {
+  entry: Entry;
+  /** A role inside the degree just above it (Koru Green in the MSc): no rule above it, a smaller node on the same line. */
+  sub?: boolean;
+}
+const { entry: e, sub = false } = Astro.props;
+---
+
+<li class:list={["tl-item", e.kind, { sub }]}>
+  <div class="tl-when mono">
+    {e.dates}
+    {e.loc && <span>{e.loc}</span>}
+  </div>
+  <div class="tl-body">
+    {e.kind === "edu" && <p class="tl-tag mono">Education</p>}
+    {sub && <p class="tl-tag mono part">Part of the MSc</p>}
+    <h3>{e.org ? `${e.title}, ${e.org}` : e.title}</h3>
+    {e.sub && <p class="tl-sub">{e.sub}</p>}
+    {e.bullets.length > 0 && <ul>{e.bullets.map((b) => <li set:html={bold(b)} />)}</ul>}
+  </div>
+</li>
+
+<style>
+  /* Geometry shared with Timeline.astro: the line's centre is 8px from the list's left edge. */
+  .tl-item {
+    position: relative;
+    padding: 28px 0 28px 44px;
+    border-top: 1px solid var(--rule);
+  }
+  .tl-item:first-child {
+    border-top: 0;
+  }
+  /* Roles: a filled node. Degrees: a hollow node. */
+  .tl-item::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 34px;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+  .tl-item.edu::before {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+  }
+  @media (min-width: 760px) {
+    .tl-item {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 8px 32px;
+    }
+  }
+  .tl-when {
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: var(--graphite);
+  }
+  .tl-when span {
+    display: block;
+    margin-top: 4px;
+  }
+  .tl-tag {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 3px 8px;
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .tl-tag.part {
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .tl-body h3 {
+    font-size: 1.35rem;
+  }
+  .tl-sub {
+    margin: 6px 0 12px;
+    color: var(--graphite);
+    font-style: italic;
+  }
+  .tl-body ul {
+    margin: 0;
+    padding-left: 20px;
+    max-width: 75ch;
+  }
+  .tl-body ul li {
+    margin-bottom: 8px;
+  }
+
+  /* A role inside the degree above: it continues that entry (no rule), on the same line, with a smaller node. */
+  .tl-item.sub {
+    border-top: 0;
+    padding-top: 4px;
+  }
+  .tl-item.sub::before {
+    left: 3px;
+    top: 12px;
+    width: 10px;
+    height: 10px;
+  }
+  .tl-item.sub h3 {
+    font-size: 1.15rem;
+  }
+</style>

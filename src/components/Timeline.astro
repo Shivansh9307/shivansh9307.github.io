@@ -1,0 +1,112 @@
+---
+import TimelineEntry from "./TimelineEntry.astro";
+import type { Entry } from "../lib/timeline";
+
+interface Props {
+  entries: Entry[];
+}
+const { entries } = Astro.props;
+---
+
+<div class="tl" data-tl>
+  <div class="tl-line" aria-hidden="true"><div class="tl-fill"></div></div>
+  <ol class="tl-list">
+    {
+      // One list, one line: a role inside a degree (Koru Green in the MSc) follows the degree as a sub-entry on the same
+      // line, so the fill passes through its node like every other.
+      entries.flatMap((e) => [<TimelineEntry entry={e} />, ...e.children.map((c) => <TimelineEntry entry={c} sub />)])
+    }
+  </ol>
+</div>
+
+<style>
+  /* Only the line moves: it fills as the section is scrolled. The entries never fade or slide, so they read the same
+     with JS off, under reduced motion and in print, where the line is drawn in full. */
+  .tl {
+    position: relative;
+  }
+  .tl-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tl-line {
+    position: absolute;
+    left: 7px;
+    top: 40px;
+    bottom: 40px;
+    width: 2px;
+    background: var(--rule);
+  }
+  .tl-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--green);
+    transform-origin: top;
+    transform: scaleY(1);
+  }
+  @keyframes tl-fill {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  /* Scroll-driven: the inset narrows the timeline to the viewport's middle line, so the fill reaches whatever part of
+     the list is at mid-screen. */
+  @supports (animation-timeline: view()) {
+    @media screen and (prefers-reduced-motion: no-preference) {
+      .tl-line {
+        view-timeline: --tl block;
+        view-timeline-inset: 50%;
+      }
+      .tl-fill {
+        animation: tl-fill linear both;
+        animation-timeline: --tl;
+        animation-range: cover 0% cover 100%;
+      }
+    }
+  }
+  /* Fallback for browsers without scroll-driven animations: the script below sets --p from the scroll position. */
+  .tl:global(.tl-js) .tl-fill {
+    transform: scaleY(var(--p, 0));
+  }
+  @media print {
+    .tl .tl-fill {
+      animation: none;
+      transform: none;
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Fallback for browsers without scroll-driven animations. An IntersectionObserver switches a passive scroll handler on
+  // only while the timeline is on screen; the handler sets --p, the share of the line above the viewport's middle.
+  const tl = document.querySelector<HTMLElement>("[data-tl]");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (tl && !reduced && !CSS.supports("animation-timeline: view()")) {
+    tl.classList.add("tl-js");
+    const line = tl.querySelector<HTMLElement>(".tl-line")!;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const l = line.getBoundingClientRect();
+      const p = (innerHeight / 2 - l.top) / l.height;
+      tl.style.setProperty("--p", String(Math.min(1, Math.max(0, p))));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        addEventListener("scroll", onScroll, { passive: true });
+        update();
+      } else {
+        removeEventListener("scroll", onScroll);
+        update();
+      }
+    }).observe(tl);
+  }
+</script>

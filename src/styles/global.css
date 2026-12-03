@@ -248,3 +248,35 @@ strong {
     transition: none;
   }
 }
+
+/* Ask AI triggers: any element with data-ask opens the chat dock (src/components/AskDock.tsx). The chat needs JS, so
+   without it the triggers are hidden. The amber sparkle marks every AI entry point. */
+.sparkle-wrap {
+  display: inline-flex;
+}
+.sparkle {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+html:not(.js) [data-ask] {
+  display: none !important;
+}
+/* "(Beta)" on every Ask AI button and on the panel title, matching the launcher pill. */
+.beta {
+  font-weight: 500;
+  opacity: 0.75;
+}
+/* The button's flex gap (8px) separates it from the label; pull it back to about a word space. */
+.ask-trigger .beta {
+  margin-left: -3px;
+}
+.ask-trigger .sparkle {
+  width: 1.15em;
+  height: 1.15em;
+  padding: 3px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--band-amber);
+  color: var(--ink);
+}

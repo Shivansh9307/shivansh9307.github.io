@@ -496,14 +496,14 @@
       "needle": "driving a 14% increase in onboarding conversion",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 68
+      "line": 64
     },
     "cv.hcl_sla": {
       "value": "8 points",
       "needle": "lifted SLA compliance 8 points",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 44
+      "line": 40
     }
   }
 }

@@ -62,8 +62,23 @@ values the model never held. Budgets: ≤3 MB per 1080p AV1 clip. `media-src/` (
 
 ## Ask panel and Worker
 
-`src/components/Ask.tsx` (Preact, `client:visible`) posts to `PUBLIC_ASK_ENDPOINT`; empty, capped or failing means it shows
-the prepared, hand-cited answers in `src/content/ask.ts` plus the evidence trail. The Worker (`worker/`) retrieves from
+Ask is a floating chat dock, not a page section: `src/components/AskDock.tsx` (Preact, `client:idle`, mounted once after the
+footer) holds the amber sparkle launcher ("Ask AI (Beta)", a pill at every width) and a `<dialog id="ask">` (non-modal card on desktop, modal bottom sheet below
+760px). Any element with `data-ask` opens it (`data-ask="finance"|"agent"` puts that project's starters first; otherwise
+the project at mid-viewport wins); `/` opens it too. The chat body is `src/components/Ask.tsx`; styles in `src/styles/ask.css`;
+the sparkle SVG in `src/lib/sparkle.ts`. It posts to `PUBLIC_ASK_ENDPOINT` (locally: `.env.local`); empty, capped or failing
+means it shows the prepared, hand-cited answers in `src/content/ask.ts` (each tagged with a `topic`). The evidence trail is
+its own section, `#evidence`, readable without JS. One model, no switch: every answer comes from Gemini 3.5 Flash-Lite
+(`GEMINI_MODELS` in `wrangler.toml` lists only it; the page sends no model key). Beside the send button, a Colab-style ring
+shows "Gemini 3.5 Flash-Lite" and this visitor's share of today's questions (`you` against `PER_IP_DAILY`; the tooltip gives the
+count and the reset time from the Worker's `resetsAt`, in local time). The header's usage button shows the shared limits only:
+Flash-Lite's requests to Google and site-wide questions (`DAILY_LIMIT`). Counts come from `GET /usage` and each answer; daily
+counters are keyed by the Pacific date. Model limits are per Gemini model id (`GEMINI_LIMITS`), and the Worker counts every
+call it sends to Google (retries included), as AI Studio does; calls made outside the Worker (the eval judge: give it
+`GEMINI_JUDGE_KEY`) don't appear. `GEMINI_API_KEY_STANDBY` is used only when the main key is missing or rejected, never to get
+past a 429 or a daily limit (Google's anti-circumvention terms). Each key is its own AI Studio project: counts and day-limit
+markers are kept per key, and the panel and "used up" checks follow the key in use (`k:<day>`). The key goes in `worker/.dev.vars`,
+never the tracked `.dev.vars.example`. The Worker (`worker/`) retrieves from
 `worker/src/corpus.json` (built by `npm run ai:index` from the repos at their pinned SHAs and `cv.json`), calls Gemini (default,
 free tier) or Claude Sonnet 5.5 (`PROVIDER=anthropic`, monthly cap), then `check.ts` validates citations and numbers.
 **Never put a key in this repo or the client bundle**; keys are Worker secrets. `check-secrets` scans `dist/` and tracked files.

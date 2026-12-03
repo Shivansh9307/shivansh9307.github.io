@@ -1,5 +1,7 @@
 # Copy to .dev.vars for `wrangler dev` (gitignored). Leave TURNSTILE_SECRET empty locally to skip the check.
 GEMINI_API_KEY=
+# Optional spare key: used only if the main key is missing or rejected, never to get past a daily limit.
+GEMINI_API_KEY_STANDBY=
 ANTHROPIC_API_KEY=
 TURNSTILE_SECRET=
 IP_SALT=local-dev-salt

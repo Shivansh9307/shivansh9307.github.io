@@ -14,6 +14,10 @@ export type Study = {
   dataLabel: string;
   dataTone: "real" | "synthetic";
   lede: string;
+  /** One plain-English sentence: the decision it supports, for whom, and what changed. No jargon. */
+  takeaway: string;
+  /** What Shivansh did, as against the agent (agent project only). */
+  role?: string;
   chips: [value: string, label: string][];
   provenance: string;
   chapters: Chapter[];
@@ -31,8 +35,10 @@ export const studies: Study[] = [
     dataTone: "real",
     lede:
       "UK central government reported as a corporate group: a SQL Server warehouse, a Power BI model and a {{fin.pages}}-page report on HM Treasury's OSCAR II releases, with every figure tied to the published files.",
+    // Sources: README.md "What the numbers say" 1; docs/insights.md section 1.
+    takeaway:
+      "Using the UK government's published spending data, the report shows the 2025-26 underspend against plan is {{fin.del}}, not the {{fin.first}} that comparing a budget limit with a forecast suggests, so the headline no longer overstates the underspend.",
     chips: [
-      ["{{fin.releases}}", "releases tie to the published files"],
       ["{{fin.dax}}", "DAX tests equal independent SQL"],
       ["{{fin.rls}}", "security cases equal SQL"],
     ],
@@ -43,7 +49,7 @@ export const studies: Study[] = [
         title: "The question",
         start: 1,
         body: [
-          "What would UK central government look like if it reported like a corporate group? I treat the 31 OSCAR II in-year releases, {{fin.release_span}}, as the ledger of one group: departments are business units and their arm's-length bodies are the entities.",
+          "What would UK central government look like if it reported like a corporate group? I treat the OSCAR II in-year releases, {{fin.release_span}}, as the ledger of one group: departments are business units and their arm's-length bodies are the entities.",
           "The report covers what a group finance team needs: an income and expenditure statement, outturn against plan, restatements, real terms and a page of data controls. It is built and proved in {{fin.desktop}}: no Power BI service, no cloud.",
         ],
         alt: "The executive summary page of the report, zooming to the 2025-26 headline cards.",
@@ -133,6 +139,13 @@ export const studies: Study[] = [
     dataTone: "synthetic",
     lede:
       "An agent workflow, run in the Google Antigravity CLI with Gemini, that builds a Power BI model and report from a YAML contract. Nothing ships until eight deterministic verification gates pass.",
+    // Sources: requirements/REQ-003-corporate-ap-spend.yaml (business_context: audience, decision_questions); README.md
+    // "Business Problem". G4's expected values: data/finance_ap/ground_truth/expected_metrics.json, written by
+    // _compute_expected_metrics() in scripts/stage_finance_ap_data.py (Python Decimal sums of the staged CSVs), the
+    // ground_truth_path in artifacts/runs/REQ-003/verification-report.json. Not SQL.
+    takeaway:
+      "On synthetic accounts-payable data, the CFO and controllers see spend against budget only after the totals match a separate Python calculation from the cleaned source files and each controller is limited to their own rows, so silent errors are caught before anyone relies on the numbers.",
+    role: "I designed the contract, skills and eight gates; the agent writes the model.",
     chips: [
       ["{{agt.gates}}", "verification gates passed"],
       ["{{agt.assertions}}", "DAX assertions within ±0.01"],

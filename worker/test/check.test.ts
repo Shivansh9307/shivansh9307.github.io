@@ -41,6 +41,18 @@ test("number formats: commas, currency, signs, percentages, words", () => {
   assert.equal(finalise("All 8 scenarios held, with zero leakage [C2].", passages).status, "ok");
 });
 
+test("number words from 13 to 99 become digits and are checked", () => {
+  assert.equal(finalise("Thirty-one of thirty-one releases tie [C1].", passages).answer, "31 of 31 releases tie [1].");
+  assert.equal(finalise("Thirty-two releases tie [C1].", passages).answer, UNVERIFIED);
+  assert.equal(finalise("One release, then seven more [C1].", passages).answer, "One release, then seven more [1].");
+});
+
+test("range and semicolon citations count; '14 percent' reads as '14%'", () => {
+  assert.equal(finalise("All 31 releases tie and 8 scenarios held [C1-C3].", passages).answer, "All 31 releases tie and 8 scenarios held [1][2][3].");
+  assert.equal(finalise("All 31 releases tie [C1; C2].", passages).answer, "All 31 releases tie [1][2].");
+  assert.equal(finalise("Cold average 17.5 per cent [C2].", passages).answer, "Cold average 17.5% [1].");
+});
+
 test("a number supported only by an uncited passage is blocked", () => {
   assert.equal(finalise("Cold average 17.5 ms [C1].", passages).answer, UNVERIFIED);
 });

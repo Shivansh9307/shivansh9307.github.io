@@ -7,6 +7,20 @@ const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "e
 const NUM = /(?<![\w.])[-−]?[£$]?\d[\d,]*(?:\.\d+)?%?/g;
 const norm = (s: string) => s.replace(/(\d),(?=\d{3}\b)/g, "$1");
 
+// Number words from 13 to 99 ("Thirty-one") become digits before checking, so a spelled-out figure is verified like any
+// other and reads as the passages write it. 0 to 12 stay words: "one" and friends are too common in ordinary prose.
+const UNITS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const TEENS: Record<string, number> = { thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const WORDNUM = new RegExp(
+  `\\b(?:(${Object.keys(TENS).join("|")})(?:[- ](${UNITS.slice(1).join("|")}))?|(${Object.keys(TEENS).join("|")}))\\b`,
+  "gi",
+);
+export const digitise = (s: string) =>
+  s.replace(/(\d)\s?per ?cent\b/gi, "$1%").replace(WORDNUM, (_, tens?: string, unit?: string, teen?: string) =>
+    String(teen ? TEENS[teen.toLowerCase()] : TENS[tens!.toLowerCase()] + (unit ? UNITS.indexOf(unit.toLowerCase()) : 0)),
+  );
+
 /** Every number in the answer must appear in at least one cited passage (small integers may appear as words). */
 export function numbersSupported(answer: string, cited: Chunk[]): { ok: boolean; missing: string[] } {
   const hay = norm(cited.map((c) => c.text).join("\n")).toLowerCase();
@@ -27,15 +41,17 @@ export function numbersSupported(answer: string, cited: Chunk[]): { ok: boolean;
  * returns the cited passages. Unknown ids are dropped. No valid citation, or an unsupported number, means refusal.
  */
 export function finalise(raw: string, passages: Chunk[]) {
-  const text = raw.trim();
+  const text = digitise(raw.trim());
   if (!text || /NO_EVIDENCE/.test(text)) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] as Chunk[] };
   const order: number[] = [];
-  const marked = text.replace(/\[((?:C\d+)(?:\s*[,;]\s*C\d+)*)\]/g, (_, ids: string) => {
-    const nums = ids
-      .split(/[,;]/)
-      .map((s) => Number(s.trim().slice(1)))
-      .filter((n) => n >= 1 && n <= passages.length);
+  // [C3], [C2, C5], [C2; C5], and ranges like [C1-C3] (the prompt asks for no ranges; small models write them anyway).
+  const marked = text.replace(/\[(C\d+(?:\s*(?:[,;]|[-–])\s*C?\d+)*)\]/g, (_, ids: string) => {
+    const nums = ids.split(/\s*[,;]\s*/).flatMap((part) => {
+      const [from, to] = part.split(/\s*[-–]\s*/).map((x) => Number(x.replace(/^C/, "")));
+      return to === undefined ? [from] : to >= from && to - from < 12 ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : [from];
+    });
     return nums
+      .filter((n) => n >= 1 && n <= passages.length)
       .map((n) => {
         if (!order.includes(n)) order.push(n);
         return `[${order.indexOf(n) + 1}]`;

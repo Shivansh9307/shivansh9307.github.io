@@ -1,5 +1,7 @@
 # Ask-my-work API for shivansh9307.github.io. Secrets are set with `wrangler secret put`, never written here:
 #   GEMINI_API_KEY      Google AI Studio key (default provider)
+#   GEMINI_API_KEY_STANDBY  optional spare key, used only if the main key is missing or Google rejects it (invalid,
+#                       revoked). Never used to get past a 429 or a daily limit: one project's free tier is the budget.
 #   ANTHROPIC_API_KEY   only when PROVIDER = "anthropic"
 #   TURNSTILE_SECRET    Cloudflare Turnstile secret key
 #   IP_SALT             any long random string; salts the truncated IP hash used for rate limiting
@@ -14,7 +16,13 @@ enabled = false   # no request logs: questions are never stored
 
 [vars]
 PROVIDER = "gemini"                      # "gemini" (free tier) or "anthropic"
-GEMINI_MODEL = "gemini-flash-latest"     # set to the current free-tier Flash model in AI Studio
+# One model, no switch: every answer comes from Gemini 3.5 Flash-Lite. (The Worker still accepts a list here, but the
+# panel no longer offers a choice.)
+GEMINI_MODELS = '[{"key":"lite","id":"gemini-3.5-flash-lite","label":"Gemini 3.5 Flash-Lite"}]'
+# Free-tier limits per model id, as AI Studio > Rate Limit shows them: rpd = requests a day, rpm = a minute. 0 = not known
+# yet. Flash-Lite's 500 a day is from Google's own 429.
+GEMINI_LIMITS = '{"gemini-3.5-flash-lite":{"rpd":500,"rpm":0}}'
+DEFAULT_MODEL = "lite"
 ANTHROPIC_MODEL = "claude-sonnet-5-5"
 ALLOWED_ORIGINS = "https://shivansh9307.github.io"
 DAILY_LIMIT = "20"                        # all visitors together; keep below the provider's free daily quota
@@ -27,7 +35,8 @@ name = "RL_MINUTE"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 
-# Anonymous counters only: per-day totals, per-IP-hash daily counts (expire after 2 days), monthly spend.
+# Anonymous counters only, keyed by the Pacific date: visitor questions (site-wide and per IP hash), requests sent to
+# Google per model id and key, models Google refused for the day (all expire after 3 days), monthly spend.
 # Create with `wrangler kv namespace create USAGE` and paste the id.
 [[kv_namespaces]]
 binding = "USAGE"
