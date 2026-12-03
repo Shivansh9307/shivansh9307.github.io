@@ -933,3 +933,30 @@ refused. With no endpoint configured the panel shows six prepared, hand-cited an
 | Transfer, mobile | 344 KB | 283 KB |
 
 Mobile LCP is the hero paragraph, gated by font loading; the remaining gap to the 2.0 s target is the three font files.
+
+### Revision 7a: refinements after the live-vs-rebuild review (2026-12-03)
+
+The rebuild was compared with the live site (revision 6) as a hiring manager and as a front-end developer. The verdict was
+for the rebuild. The comparison also found these weaknesses, now fixed:
+
+- **Hero chips in a hiring manager's terms.** "129 of 129 DAX tests" and "8 of 8 verification gates" are replaced by two
+  CV outcomes: 14% conversion lift at smallcase and 8 points of SLA compliance at HCLTech. "31 of 31 releases tied to
+  source" stays. The CV figures are facts too: `facts.json` has a `cv` source (kind `cv`), checked by `check-facts`
+  against `src/content/cv.json`, which is itself kept equal to `master.json`. The OG card and its alt text follow.
+- **Section labels made consistent.** `.section-head p` (specificity 0,1,1) outranked `.eyebrow` (0,1,0), so six section
+  labels rendered grey at 18 px while the rest were green at 12 px. The rule is now `.section-head p:not(.eyebrow)`.
+- **No black first frame.** Finance chapter 1 opens on a title card that fades in from black over about a second. The
+  stage and the mobile player now start that clip at 1.0 s (`start` on the chapter in `studies.ts`). The other dark
+  openings are terminals and a diagram with content in frame 0, so they are unchanged.
+- **Shorter case studies.** Desktop chapters `min-height` went from 46vh to 32vh and `padding-block` from 6vh to 4vh.
+  The page is 16,604 px at 1440 (was 17,869, 7% shorter) and 24,790 px at 375 (was 25,952). The 20% target was not met: most chapters are now as tall
+  as their text, and going further means merging or cutting chapters, which is an editorial decision.
+- **No repeated evidence.** The Evidence trail under Ask repeated the case-study tables. It is now a closed `<details>`.
+- **One quiet hero entrance.** Each headline word rises 10 px into place once (450 ms, 40 ms stagger, `transform`
+  only), so the text is readable from the first frame and LCP and CLS are unaffected. This is per word, not per line,
+  because line breaks differ by width. Off under reduced motion. The headline also uses `text-wrap: balance` (this
+  removed the orphaned "it." on mobile).
+- **Gate jargon.** Outside the agent study, the gates are glossed as automated checks (meta description, Ask answer).
+
+Lighthouse after these changes is unchanged: mobile 96 / 100 / 100 / 100, LCP 2.5 s, CLS 0; desktop 100 / 100 / 100 / 100,
+LCP 0.5 s, CLS 0.

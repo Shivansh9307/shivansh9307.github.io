@@ -8,9 +8,9 @@ const root = resolve(import.meta.dirname, "..");
 const { facts } = JSON.parse(readFileSync(resolve(root, "src/content/facts.json"), "utf8"));
 const font = (pkg, file) => `data:font/woff2;base64,${readFileSync(resolve(root, "node_modules/@fontsource-variable", pkg, "files", file)).toString("base64")}`;
 const chips = [
+  [facts["cv.smallcase_conversion"].value, "conversion lift"],
+  [facts["cv.hcl_sla"].value, "SLA compliance gain"],
   [facts["fin.releases"].value, "releases tied"],
-  [facts["fin.dax"].value, "DAX tests"],
-  [facts["agt.gates"].value, "verification gates"],
 ];
 const html = `<!doctype html><html><head><style>
 @font-face{font-family:N;src:url(${font("newsreader", "newsreader-latin-wght-normal.woff2")})}

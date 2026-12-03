@@ -18,6 +18,11 @@
       "local": "../../../Antigravity/test_neon",
       "env": "AGT_REPO",
       "note": "REQ-003 run evidence, branch evidence/req-003-run. Resolves on GitHub once pushed."
+    },
+    "cv": {
+      "kind": "cv",
+      "href": "/Shivansh_Chauhan_CV.pdf",
+      "description": "Figures from the CV. Checked against src/content/cv.json in this repo, which check-facts keeps equal to master.json."
     }
   },
   "facts": {
@@ -485,6 +490,20 @@
       "value": "bi-ci.yml",
       "repo": "agt",
       "path": ".github/workflows/bi-ci.yml"
+    },
+    "cv.smallcase_conversion": {
+      "value": "14%",
+      "needle": "driving a 14% increase in onboarding conversion",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 68
+    },
+    "cv.hcl_sla": {
+      "value": "8 points",
+      "needle": "lifted SLA compliance 8 points",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 44
     }
   }
 }

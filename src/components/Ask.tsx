@@ -170,7 +170,7 @@ export default function Ask({ endpoint, sitekey, answers }: Props) {
               Ask
             </button>
           </div>
-          {used && <p class="muted">That is the limit for one visit. The evidence trail below has the rest.</p>}
+          {used && <p class="muted">That is the limit for one visit. The evidence trail below lists every headline figure and its source.</p>}
         </form>
       ) : (
         <p class="muted offline">The live model is off. The questions above have prepared answers, each cited to its source.</p>

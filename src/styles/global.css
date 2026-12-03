@@ -129,7 +129,8 @@ strong {
   max-width: 760px;
   margin-bottom: clamp(32px, 4vw, 52px);
 }
-.section-head p {
+/* :not(.eyebrow), or this rule (0,1,1) outranks .eyebrow (0,1,0) and turns section labels grey and large */
+.section-head p:not(.eyebrow) {
   font-size: 1.12rem;
   color: var(--graphite);
   margin-top: 16px;

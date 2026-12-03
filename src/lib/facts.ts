@@ -1,7 +1,7 @@
 import data from "../content/facts.json";
 
 type Fact = { value: string; needle?: string; repo: string; path: string; line?: number };
-type Repo = { slug: string; sha: string; note?: string };
+type Repo = { slug?: string; sha?: string; note?: string; kind?: "cv"; href?: string };
 const facts = data.facts as Record<string, Fact>;
 const repos = data.repos as Record<string, Repo>;
 
@@ -18,6 +18,7 @@ export const fact = (id: string): string => get(id).value;
 export const source = (id: string) => {
   const f = get(id);
   const r = repos[f.repo];
+  if (r.kind === "cv") return { href: r.href ?? "/Shivansh_Chauhan_CV.pdf", label: "CV", path: f.path, pending: false };
   const href = `https://github.com/${r.slug}/blob/${r.sha}/${f.path}${f.line ? `#L${f.line}` : ""}`;
   const file = f.path.split("/").pop() ?? f.path;
   return { href, label: f.line ? `${file}:${f.line}` : file, path: f.path, pending: Boolean(r.note) };

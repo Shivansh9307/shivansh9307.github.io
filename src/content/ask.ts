@@ -26,7 +26,7 @@ export const STATIC_ANSWERS: Answer[] = [
   {
     q: "What does the BI agent actually do?",
     a: fill(
-      "It builds a Power BI model and report from a YAML requirement, and nothing ships until eight gates, G0 to G7, pass [1]. In the REQ-003 run all eight passed, including {{agt.assertions}} DAX assertions within ±0.01 [2] and {{agt.rls}} RLS impersonation scenarios with zero leakage [3].",
+      "It builds a Power BI model and report from a YAML requirement, and nothing ships until eight automated verification gates, G0 to G7, pass [1]. In the REQ-003 run all eight passed, including {{agt.assertions}} DAX assertions within ±0.01 [2] and {{agt.rls}} RLS impersonation scenarios with zero leakage [3].",
     ),
     refs: [ref("agt.gates"), ref("agt.assertions"), ref("agt.rls")],
   },

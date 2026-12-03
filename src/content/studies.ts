@@ -3,7 +3,8 @@
 // in each clip; they are served as WebVTT from src/pages/media/[study]/[slug].vtt.ts.
 
 export type Cue = [start: number, end: number, text: string];
-export type Chapter = { slug: string; title: string; body: string[]; alt: string; cues: Cue[] };
+/** start: seconds to skip on first play, for a clip that opens on a fade from black. */
+export type Chapter = { slug: string; title: string; body: string[]; alt: string; cues: Cue[]; start?: number };
 export type EvidenceRow = { claim: string; value: string; fact: string };
 export type Study = {
   id: "finance" | "agent";
@@ -40,6 +41,7 @@ export const studies: Study[] = [
       {
         slug: "01-question",
         title: "The question",
+        start: 1,
         body: [
           "What would UK central government look like if it reported like a corporate group? I treat the 31 OSCAR II in-year releases, {{fin.release_span}}, as the ledger of one group: departments are business units and their arm's-length bodies are the entities.",
           "The report covers what a group finance team needs: an income and expenditure statement, outturn against plan, restatements, real terms and a page of data controls. It is built and proved in {{fin.desktop}}: no Power BI service, no cloud.",

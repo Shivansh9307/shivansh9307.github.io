@@ -66,7 +66,7 @@ const headingId = `${study.id}-title`;
       <ol class="chapters">
         {
           study.chapters.map((c, i) => (
-            <li class="chapter" id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt}>
+            <li class="chapter" id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt} data-start={c.start}>
               <p class="eyebrow">Chapter {i + 1}</p>
               <h3>{c.title}</h3>
               {c.body.map((p) => <p>{fill(p)}</p>)}
@@ -244,8 +244,8 @@ const headingId = `${study.id}-title`;
       gap: 0;
     }
     .chapter {
-      min-height: 46vh;
-      padding-block: 6vh;
+      min-height: 32vh;
+      padding-block: 4vh;
     }
     .chapter:not(.active) h3,
     .chapter:not(.active) p:not(.eyebrow) {
@@ -476,7 +476,16 @@ const headingId = `${study.id}-title`;
         track.src = `${base}.vtt`;
         s.video.load();
         s.loaded = i;
-        s.video.addEventListener("loadedmetadata", () => setCaptions(s.video, s.captions), { once: true });
+        // Skip a fade-in from black on first play, so the stage never shows an empty frame.
+        const start = Number(ch.dataset.start ?? 0);
+        s.video.addEventListener(
+          "loadedmetadata",
+          () => {
+            setCaptions(s.video, s.captions);
+            if (start > 0 && s.video.currentTime < start) s.video.currentTime = start;
+          },
+          { once: true },
+        );
       }
       if (autoplay) s.video.play().catch(() => {});
     };
@@ -555,6 +564,8 @@ const headingId = `${study.id}-title`;
         t.label = "English";
         t.src = `${base}.vtt`;
         v.append(t);
+        const start = Number(ch.dataset.start ?? 0);
+        if (start > 0) v.addEventListener("loadedmetadata", () => (v.currentTime = start), { once: true });
         btn.replaceWith(v);
         v.play().catch(() => {});
       });

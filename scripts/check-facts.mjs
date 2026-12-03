@@ -5,6 +5,8 @@
 //   node scripts/check-facts.mjs --strict fail (instead of skip) when a local clone is missing
 //
 // Local clones are found through each repo's env var (FIN_REPO, AGT_REPO) or its relative `local` path.
+// The `cv` source (kind "cv") is checked against this repo's working tree: src/content/cv.json, which the CV half
+// below keeps equal to master.json. It needs no clone, but CI skips the whole check with the repo facts.
 // CI has no clones, so there the check is skipped with a notice; it is enforced on the machine that builds.
 // The CV half: src/content/cv.json must equal what scripts/sync-cv.mjs derives from master.json, when present.
 import { execFileSync } from "node:child_process";
@@ -18,7 +20,9 @@ const fill = process.argv.includes("--fill");
 const strict = process.argv.includes("--strict");
 
 const clone = {};
+const isCv = (key) => data.repos[key]?.kind === "cv";
 for (const [key, r] of Object.entries(data.repos)) {
+  if (r.kind === "cv") continue;
   const dir = process.env[r.env] || resolve(root, r.local);
   clone[key] = existsSync(resolve(dir, ".git")) ? dir : null;
 }
@@ -37,7 +41,10 @@ const git = (dir, args) => execFileSync("git", ["-C", dir, ...args], { encoding:
 const cache = new Map();
 const show = (repo, path) => {
   const k = `${repo}:${path}`;
-  if (!cache.has(k)) cache.set(k, git(clone[repo], ["show", `${data.repos[repo].sha}:${path}`]).split(/\r?\n/));
+  if (!cache.has(k)) {
+    const text = isCv(repo) ? readFileSync(resolve(root, path), "utf8") : git(clone[repo], ["show", `${data.repos[repo].sha}:${path}`]);
+    cache.set(k, text.split(/\r?\n/));
+  }
   return cache.get(k);
 };
 
@@ -50,12 +57,20 @@ for (const [id, f] of Object.entries(data.facts)) {
     failures++;
     continue;
   }
-  try {
-    git(clone[f.repo], ["cat-file", "-e", `${r.sha}:${f.path}`]);
-  } catch {
-    console.error(`✗ ${id}: ${f.path} does not exist at ${f.repo}@${r.sha.slice(0, 7)}`);
-    failures++;
-    continue;
+  if (isCv(f.repo)) {
+    if (!existsSync(resolve(root, f.path))) {
+      console.error(`✗ ${id}: ${f.path} does not exist in this repo`);
+      failures++;
+      continue;
+    }
+  } else {
+    try {
+      git(clone[f.repo], ["cat-file", "-e", `${r.sha}:${f.path}`]);
+    } catch {
+      console.error(`✗ ${id}: ${f.path} does not exist at ${f.repo}@${r.sha.slice(0, 7)}`);
+      failures++;
+      continue;
+    }
   }
   if (!f.needle) continue; // existence-only fact (a file or folder cited as evidence)
   const lines = show(f.repo, f.path);
@@ -74,7 +89,8 @@ for (const [id, f] of Object.entries(data.facts)) {
     console.error(`✗ ${id}: no line recorded; run with --fill`);
     failures++;
   } else if (!(lines[f.line - 1] ?? "").includes(f.needle)) {
-    console.error(`✗ ${id}: ${f.path}:${f.line} at ${f.repo}@${r.sha.slice(0, 7)} no longer holds: ${f.needle}`);
+    const at = isCv(f.repo) ? "this repo" : `${f.repo}@${r.sha.slice(0, 7)}`;
+    console.error(`✗ ${id}: ${f.path}:${f.line} in ${at} no longer holds: ${f.needle}`);
     failures++;
   }
 }

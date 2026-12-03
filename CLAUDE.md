@@ -32,7 +32,8 @@ Engineering Agent** (repo `autonomous-bi-engineering-agent`, synthetic data). Ol
   Copy uses `{{fact.id}}` tokens (`fill()` in `src/lib/facts.ts`); an unknown id fails the build. `check-facts` verifies
   each needle is still on its line in the local clones (`FIN_REPO`, `AGT_REPO`, or the relative defaults). In CI there
   are no clones, so it skips itself; it is enforced on the machine that builds. To add a fact: add the entry, run
-  `node scripts/check-facts.mjs --fill`, then use the token.
+  `node scripts/check-facts.mjs --fill`, then use the token. CV figures (the hero's job outcomes) use the `cv` source:
+  `kind: "cv"`, checked against `src/content/cv.json` in this repo instead of a clone.
 - To move to a newer commit of a repo, change its `sha`, run `--fill`, and fix any needle that no longer matches.
   The `run` repo entry is the REQ-003 evidence commit on branch `evidence/req-003-run`.
 - **Synthetic data is said plainly** wherever a figure from it appears (agent project; the finance project's two
