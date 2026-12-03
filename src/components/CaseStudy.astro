@@ -259,6 +259,14 @@ const headingId = `${study.id}-title`;
       display: none;
     }
   }
+  /* The stage is sticky inside the grid, so it lets go when the chapter column ends. The last chapter must be long
+     enough that the stage stays pinned while that chapter is read (its top moving from 55vh up to 30vh); --stage-h is
+     the stage column's height, set by the script. Without this, the last clip slid up under the header. */
+  @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
+    .chapter:last-child {
+      min-height: max(32vh, calc(var(--stage-h, 520px) + 88px - 30vh));
+    }
+  }
   @media (min-width: 960px) and (prefers-reduced-motion: reduce) {
     .stage-col {
       position: static;
@@ -496,7 +504,10 @@ const headingId = `${study.id}-title`;
       b.addEventListener("click", () => {
         s.userPaused = false;
         load(i, true);
-        s.chapters[i].scrollIntoView({ block: "center", behavior: reduced.matches ? "auto" : "smooth" });
+        // Put the chapter's top just above the active band (45-55% of the viewport), not its centre: centring a long
+        // last chapter scrolled the sticky stage out of view.
+        const top = s.chapters[i].getBoundingClientRect().top + scrollY - innerHeight * 0.42;
+        window.scrollTo({ top, behavior: reduced.matches ? "auto" : "smooth" });
       }),
     );
     s.play.addEventListener("click", () => {
@@ -539,6 +550,10 @@ const headingId = `${study.id}-title`;
       },
       { rootMargin: "600px 0px" },
     ).observe(stageEl);
+
+    // The last chapter's min-height depends on the stage's height (see the CSS).
+    const stageCol = stageEl.parentElement!;
+    new ResizeObserver(() => root.style.setProperty("--stage-h", `${stageCol.offsetHeight}px`)).observe(stageCol);
 
     // Pause when the stage leaves the viewport, so nothing plays unseen.
     new IntersectionObserver((entries) => {

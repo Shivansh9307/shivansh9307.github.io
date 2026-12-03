@@ -960,3 +960,11 @@ for the rebuild. The comparison also found these weaknesses, now fixed:
 
 Lighthouse after these changes is unchanged: mobile 96 / 100 / 100 / 100, LCP 2.5 s, CLS 0; desktop 100 / 100 / 100 / 100,
 LCP 0.5 s, CLS 0.
+
+**Fixed after Shivansh's review.** Shortening the chapters broke the last chapter of each study: the stage is sticky
+inside the grid, so it let go when the chapter column ended, and at 1280×600 the agent's chapter 8 clip was fully
+visible for only 20 px of scroll (clicking 08 scrolled it off screen). The last chapter's `min-height` is now
+`max(32vh, stage height + 88px - 30vh)`, with the stage height set by a ResizeObserver, and chapter buttons scroll the
+chapter's top to 42% of the viewport instead of centring it. At 1280×600, 1440×900 and 1920×1080 the stage now stays
+fully visible for at least a fifth of the viewport while the last chapter is active, in both studies. The misaligned
+highlight outlines in agent chapters 5 to 7 are listed in `docs/rebuild/media-provenance.md`.

@@ -49,3 +49,24 @@ removed; PID 18420 removed; "Great for UI. Can't build the semantic model" rewor
 - `agent/04-report` still shows a drawn "(Blank)" state and a refresh modal before the real report. Its row counts are real;
   the progress counter is a loading animation, not a model value.
 - The agent terminal frames show the local path `C:\Users\Shivansh\…\test_neon` and the Antigravity account line. No email.
+
+## Overlay alignment corrected (2026-12-03, after review)
+
+Highlight outlines in agent chapters 5 to 7 were drawn at hand-typed coordinates that missed their UI element by 4 to
+25 px (10 to 55 px on screen at the camera's zoom). Each is now set to edges measured in the screenshot with
+`motion_videos/scripts/measure-ui.py`, and checked on frames of the re-rendered master:
+
+- `agent/05-dax-tie-out`: Run hover ring now on the button (`73..182 × 301..336`; was 25 px high); Run click cursor
+  moved to the button and the rail click to the DAX icon; results reveal curtain starts below the editor (it whitened
+  code lines 15 and 16); results spotlight top on the panel edge and right edge on the Pre-Tax/Tax column divider;
+  folders spotlight now frames folders 01 to 04 (it cut through 03).
+- `agent/06-engine`: timings spotlight on the Total/SE panel (`376..568 × 622..968`; was 10 px high and 10 px wide);
+  xmSQL spotlight on its panel border; pre-run and scan curtains match the trace panels; Run and Clear on Run hover
+  boxes match the ribbon button size.
+- `agent/07-governance`: code reveal curtain kept inside the editor (it covered toolbar icons); RLS spotlight on the
+  gutter line and editor border; "0 BP issues" pulse and spotlight on the status cell (`693..916`); role click cursor
+  on DimApprover; FactAPBudget row glow padded evenly.
+
+Chapters 2, 4 and 8 draw their UI and overlays from the same code; chapter 3's grain-guard spotlight sits on its lines.
+No on-screen figure changed.
+
