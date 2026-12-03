@@ -28,7 +28,9 @@ for (const h of hrefs) {
   try {
     const r = await fetch(h.split("#")[0], { method: "HEAD", redirect: "follow" });
     const ok = r.ok || r.status === 405 || r.status === 429;
-    if (!ok) (console.error(`✗ ${r.status} ${h}`), bad++);
+    // LinkedIn answers automated requests with a non-standard 999 at random: the page exists, it just refuses bots.
+    if (r.status === 999) console.warn(`? ${h}: the site refuses automated checks (999); check it by hand`);
+    else if (!ok) (console.error(`✗ ${r.status} ${h}`), bad++);
   } catch (e) {
     console.error(`✗ ${e.message} ${h}`);
     bad++;
