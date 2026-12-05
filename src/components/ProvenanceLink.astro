@@ -1,0 +1,134 @@
+---
+// A figure that shows where it comes from. Hover (fine pointers), focus or tap the figure: a popover gives the repo (or
+// the CV), the pinned commit, the file and line, and a link to that line. The figure itself is still plain text with
+// JS off; the popover then opens on keyboard focus (CSS :focus-within). Open/close and edge placement are in
+// src/lib/motion.ts. Taken from design/v2 in revision 7g.
+import { provenance } from "../lib/facts";
+
+interface Props {
+  factId: string;
+  /** What the figure measures, for the screen-reader label. */
+  label?: string;
+  uid?: string;
+}
+const { factId, label } = Astro.props;
+const p = provenance(factId);
+// Ids must be unique on the page: pass `uid` if the same fact gets a popover twice.
+const popId = `prov-${factId.replace(/[^a-z0-9]/gi, "-")}${Astro.props.uid ? `-${Astro.props.uid}` : ""}`;
+---
+
+<span class="prov" data-prov>
+  <button type="button" class="prov-trigger" aria-expanded="false" aria-controls={popId} data-prov-btn>
+    {p.value}<span class="sr-only">{label ? `, ${label}: show source` : ": show source"}</span>
+  </button>
+  <span id={popId} class="prov-pop" data-prov-pop>
+    <span class="prov-meta">Checked in {p.scope}{p.sha && <> at <span class="prov-mono">{p.sha}</span></>}</span>
+    <span class="prov-path prov-mono">{p.path}</span>
+    <a class="prov-link" href={p.href} rel={p.isExternal ? "noopener" : undefined} target={p.isExternal ? "_blank" : undefined}>
+      {p.isExternal ? "View the line on GitHub" : "Open the CV"}
+    </a>
+  </span>
+</span>
+
+<style>
+  /* Inline, not inline-block, so the figure keeps the chip's own line box and baseline while web fonts swap in. */
+  .prov {
+    position: relative;
+    display: inline;
+  }
+  .prov-trigger {
+    appearance: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    vertical-align: baseline;
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    text-decoration-color: rgba(11, 110, 79, 0.6);
+    transition: color 160ms var(--ease), text-decoration-color 160ms var(--ease);
+  }
+  .prov-trigger:hover,
+  .prov-trigger:focus-visible,
+  .prov.is-open .prov-trigger {
+    color: var(--accent);
+    text-decoration-style: solid;
+    text-decoration-color: var(--accent);
+  }
+
+  /* --prov-x is set by motion.ts so the popover stays inside the viewport (and adds no horizontal scroll while hidden). */
+  .prov-pop {
+    position: absolute;
+    left: var(--prov-x, 0px);
+    top: calc(100% + 10px);
+    z-index: 45;
+    display: grid;
+    gap: 6px;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 32px));
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-elevated);
+    color: var(--ink);
+    box-shadow: 0 12px 32px rgba(21, 23, 28, 0.14);
+    font: 400 var(--text-sm) / 1.45 var(--sans);
+    letter-spacing: normal;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: opacity 160ms var(--ease), transform 180ms var(--ease), visibility 160ms;
+  }
+  .prov.is-open .prov-pop,
+  .prov:focus-within .prov-pop {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .prov:hover .prov-pop {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      pointer-events: auto;
+    }
+  }
+  /* Esc closes even while focus stays on the trigger. */
+  .prov.is-dismissed .prov-pop {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prov-pop {
+      transform: none;
+      transition: none;
+    }
+  }
+  .prov-meta {
+    color: var(--muted);
+  }
+  .prov-mono {
+    font-family: var(--mono);
+    font-size: var(--text-compact);
+  }
+  .prov-path {
+    color: var(--ink);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .prov-link {
+    justify-self: start;
+    font-weight: 500;
+  }
+</style>

@@ -1,0 +1,151 @@
+---
+// The agent's eight verification gates as a run console: each gate, its result and its recorded time, with a bar for
+// the time on one linear scale. Every time is a facts.json entry linked to its line in the committed report.
+// From design/v2 (revision 7g), minus that branch's summed "total seconds": a total is not in the report, so it is
+// not a fact, and this page shows no figure that isn't one.
+import { GATES } from "../content/studies";
+import { fact, source } from "../lib/facts";
+
+const rows = GATES.map(([id, name, f], i) => {
+  const time = fact(f);
+  return { id, name, time, sec: Number(/[\d.]+/.exec(time)?.[0] ?? 0), href: source(f).href, i };
+});
+const max = Math.max(...rows.map((r) => r.sec), 0.01);
+---
+
+<div class="gates band reveal">
+  <div class="gates-head">
+    <h3>The eight gates, as run on {fact("agt.date")}</h3>
+    <p class="gates-sum mono">Git tree {fact("agt.tree")} · {fact("agt.gates")} pass</p>
+  </div>
+  <ol class="gates-list" aria-label="Verification gates G0 to G7, each with its result and time">
+    {
+      rows.map((g) => (
+        <li style={`--d:${g.i * 45}ms; --w:${Math.max(1.5, (g.sec / max) * 100).toFixed(1)}%`}>
+          <span class="g-id mono">{g.id}</span>
+          <span class="g-main">
+            <span class="g-top">
+              <span class="g-name">{g.name}</span>
+              <span class="g-right mono">
+                <span class="g-pass">PASS</span>
+                <a class="g-time" href={g.href} rel="noopener">{g.time}</a>
+              </span>
+            </span>
+            <span class="g-track" aria-hidden="true"><span class="g-bar" /></span>
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="gates-foot">Bar length is each gate's time on one scale. Every time links to its line in the committed verification report.</p>
+</div>
+
+<style>
+  .gates {
+    margin-bottom: 56px;
+    padding: clamp(20px, 3vw, 32px);
+    border-radius: 12px;
+    border: 1px solid var(--band-rule);
+  }
+  .gates-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--band-rule);
+  }
+  .gates-head h3 {
+    margin: 0;
+    color: var(--band-text);
+  }
+  .gates-sum {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--band-muted);
+  }
+  .gates-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px 0 0;
+  }
+  .gates-list li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--band-rule);
+  }
+  .gates-list li:last-child {
+    border-bottom: 0;
+  }
+  .g-id {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--band-muted);
+  }
+  .g-main {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  .g-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
+  .g-name {
+    font-size: 0.95rem;
+    color: var(--band-body);
+  }
+  .g-right {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 16px;
+    font-size: 0.8rem;
+  }
+  .g-pass {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--band-green);
+  }
+  .g-time {
+    min-width: 62px;
+    text-align: right;
+    color: var(--band-text);
+  }
+  .g-track {
+    display: block;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(247, 245, 240, 0.08);
+    overflow: hidden;
+  }
+  .g-bar {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    background: var(--band-green);
+    transform-origin: left center;
+  }
+  /* The bars draw in, one after another, when the console is revealed. Drawn in full without JS or motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .gates:not(.in) .g-bar {
+      transform: scaleX(0);
+    }
+    :global(.js) .gates.in .g-bar {
+      transition: transform 420ms var(--ease) calc(var(--d) + 200ms);
+    }
+  }
+  .gates-foot {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--band-rule);
+    font-size: 0.8rem;
+    color: var(--band-muted);
+  }
+</style>

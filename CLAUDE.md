@@ -87,10 +87,15 @@ free tier) or Claude Sonnet 5.5 (`PROVIDER=anthropic`, monthly cap), then `check
 ## Stack notes
 
 - Astro 5 static, `base: "/"` because this is a *user* site served from the domain root.
-- Tokens are CSS variables in `src/styles/global.css` (Ledger palette); fonts are `@fontsource-variable` packages
-  (Newsreader `wght`, not `opsz`: the opsz file is 2.3× larger and cost mobile LCP).
-- Motion: CSS and IntersectionObserver only. `.reveal` content is visible without JS and under reduced motion. Under
-  `prefers-reduced-motion` the case-study stage is not sticky and nothing autoplays.
+- Tokens are CSS variables in `src/styles/tokens.css` (Ledger palette, plus semantic aliases such as `--accent` and
+  `--border` that point at it; change a colour in the first block). Fonts are `@fontsource-variable` packages imported by
+  `global.css` (Newsreader `wght`, not `opsz`: the opsz file is 2.3× larger and cost mobile LCP).
+- Motion: CSS and small scripts only. `src/lib/motion.ts` (run from `Base.astro`) handles reveals, the nav's scrolled
+  state and section highlighting (`GROUP_IDS` maps each nav link to its sections), the scroll hairline fallback and the
+  provenance popovers. `.reveal` content is visible without JS and under reduced motion. Under `prefers-reduced-motion`
+  the case-study stage is not sticky and nothing autoplays.
+- A chip figure that is exactly one `{{fact.id}}` token gets a provenance popover (`ProvenanceLink.astro`); popover ids
+  are `prov-<fact id>`, so pass `uid` if one fact gets two popovers on the page.
 - The desktop case-study stage is sticky and driven by whichever chapter is mid-viewport; mobile uses tap-to-play posters.
   The stage's first poster is set by JS only when the stage nears the viewport (a `poster` attribute would download on
   mobile, where the stage is hidden).

@@ -59,22 +59,12 @@ const jsonLd = {
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <div class="scroll-rail" aria-hidden="true"><i></i></div>
     <slot />
     <script>
-      // Reveal on scroll. Content is visible without JS; reduced motion is handled in CSS.
-      const els = document.querySelectorAll(".reveal");
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              e.target.classList.add("in");
-              io.unobserve(e.target);
-            }
-          }
-        },
-        { rootMargin: "0px 0px -8% 0px" },
-      );
-      els.forEach((el) => io.observe(el));
+      // Reveals, nav state and highlighting, the progress fallback and provenance popovers: src/lib/motion.ts.
+      import { initMotion } from "../lib/motion";
+      initMotion();
     </script>
     <!-- GoatCounter: no cookies, no cross-site identifier, no consent banner. count.js does not count on localhost. -->
     <script is:inline data-goatcounter="https://shivansh9307.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

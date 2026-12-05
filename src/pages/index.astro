@@ -1,6 +1,8 @@
 ---
 import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import ProvenanceLink from "../components/ProvenanceLink.astro";
 import CaseStudy from "../components/CaseStudy.astro";
 import Timeline from "../components/Timeline.astro";
 import AskDock from "../components/AskDock.tsx";
@@ -54,17 +56,7 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
 ---
 
 <Base>
-  <header class="nav">
-    <div class="wrap nav-inner">
-      <a class="brand" href="#top">Shivansh Chauhan</a>
-      <nav aria-label="Sections">
-        <a href="#experience">Experience</a>
-        <a href="#work">Work</a>
-        <a href="#contact" class="hide-sm">Contact</a>
-        <a href={CV_PDF} class="cv" download data-goatcounter-click="cv-download" data-goatcounter-title="CV, nav">CV</a>
-      </nav>
-    </div>
-  </header>
+  <Nav cvHref={CV_PDF} />
 
   <main id="main">
     <section id="top" class="hero">
@@ -85,9 +77,9 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
             for Emirates Global Aluminium. Two current projects show the method end to end, with the evidence committed.
           </p>
           <ul class="chips">
-            <li class="chip"><b>{fact("cv.smallcase_conversion")}</b> conversion lift, smallcase</li>
-            <li class="chip"><b>{fact("cv.hcl_sla")}</b> SLA compliance gain, HCLTech</li>
-            <li class="chip"><b>{fact("fin.releases")}</b> releases tied to source</li>
+            <li class="chip"><b><ProvenanceLink factId="cv.smallcase_conversion" label="conversion lift, smallcase" /></b> conversion lift, smallcase</li>
+            <li class="chip"><b><ProvenanceLink factId="cv.hcl_sla" label="SLA compliance gain, HCLTech" /></b> SLA compliance gain, HCLTech</li>
+            <li class="chip"><b><ProvenanceLink factId="fin.releases" label="releases tied to source" /></b> releases tied to source</li>
           </ul>
           <div class="ctas">
             <a class="btn primary" href="#work">See the work</a>
@@ -97,18 +89,42 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
           <p class="rtw">Full right to work in the UK, no sponsorship required.</p>
         </div>
         <figure class="hero-shot band">
-          <Picture
-            src={execSummary}
-            formats={["avif", "webp"]}
-            widths={[400, 640, 960, 1280]}
-            sizes="(min-width: 960px) 600px, calc(100vw - 40px)"
-            alt="Executive summary page of the UK Group Finance report: 2025-26 outturn, DEL plan, variance and variance per cent, with outturn by year and by department."
-            loading="eager"
-            fetchpriority="high"
-          />
+          <button type="button" class="shot-btn" aria-haspopup="dialog" aria-controls="shot" data-shot-open>
+            <Picture
+              src={execSummary}
+              formats={["avif", "webp"]}
+              widths={[400, 640, 960, 1280]}
+              sizes="(min-width: 960px) 600px, calc(100vw - 40px)"
+              alt="Executive summary page of the UK Group Finance report: 2025-26 outturn, DEL plan, variance and variance per cent, with outturn by year and by department."
+              loading="eager"
+              fetchpriority="high"
+            />
+            <span class="shot-hint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Full size
+            </span>
+            <span class="sr-only">Open the executive summary at full size</span>
+          </button>
           <figcaption>UK Group Finance Reporting · executive summary, as committed in the repo's screenshots</figcaption>
         </figure>
       </div>
+      <!-- The report at full size, fetched only when opened (loading="lazy" inside a closed dialog). -->
+      <dialog id="shot" class="shot band" aria-label="UK Group Finance Reporting executive summary, full size">
+        <div class="shot-bar">
+          <span>UK Group Finance Reporting · executive summary</span>
+          <button type="button" class="shot-close" aria-label="Close" data-shot-close>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <Picture
+          src={execSummary}
+          formats={["avif", "webp"]}
+          widths={[960, 1440, 1920]}
+          sizes="min(1200px, 94vw)"
+          alt="Executive summary page of the UK Group Finance report at full size."
+          loading="lazy"
+        />
+      </dialog>
       <dialog id="photo" class="photo" aria-label="Photo of Shivansh Chauhan">
         <div class="photo-frame">
           <button type="button" class="photo-close" aria-label="Close photo" data-photo-close>
@@ -144,7 +160,10 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     <section id="evidence" class="section evidence" aria-label="Evidence trail">
       <div class="wrap reveal">
         <details class="trail">
-          <summary><span class="trail-title">Evidence trail</span>: every headline figure and its source</summary>
+          <summary>
+            <span><span class="trail-title">Evidence trail</span>: every headline figure and its source</span>
+            <span class="trail-count mono">{items.length} entries</span>
+          </summary>
           <p class="muted">The headline figures on this page, each with the file and line it comes from. No model involved.</p>
           <table>
             <thead><tr><th scope="col">Claim</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
@@ -180,7 +199,7 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
                 <p class="mono how-refs">
                   {h.refs.map(([id, label], j) => (
                     <>
-                      {j > 0 && " · "}
+                      {j > 0 && <span class="sep" aria-hidden="true"> / </span>}
                       <a href={source(id).href} rel="noopener">{label}</a>
                     </>
                   ))}
@@ -235,91 +254,55 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
       <div class="wrap contact-grid">
         <div class="reveal">
           <p class="eyebrow">Contact</p>
-          <h2 id="contact-title">Hiring for a BI or data role?</h2>
-          <p class="muted contact-lede">London based, with full right to work in the UK and no sponsorship required.</p>
-          <ul class="contact-links">
-            <li><a href="mailto:shivansh369.chauhan@gmail.com">shivansh369.chauhan@gmail.com</a></li>
-            <li><a href="https://www.linkedin.com/in/chauhan-shivansh" rel="noopener">LinkedIn</a></li>
-            <li><a href="https://github.com/Shivansh9307" rel="noopener">GitHub</a></li>
-            <li><a href={CV_PDF} download data-goatcounter-click="cv-download" data-goatcounter-title="CV, contact">Download CV (PDF)</a></li>
-          </ul>
+          <h2 id="contact-title">Every figure on this page ties to a source.</h2>
+          <p class="muted contact-lede">
+            Hiring for a BI or data role? I'm London based, with full right to work in the UK and no sponsorship required.
+          </p>
+          <p class="contact-cta">
+            <a class="btn primary" href={CV_PDF} download data-goatcounter-click="cv-download" data-goatcounter-title="CV, contact">Download CV (PDF)</a>
+          </p>
         </div>
+        <ul class="contact-list reveal">
+          <li><span class="cl-label mono">Email</span><a href="mailto:shivansh369.chauhan@gmail.com">shivansh369.chauhan@gmail.com</a></li>
+          <li><span class="cl-label mono">LinkedIn</span><a href="https://www.linkedin.com/in/chauhan-shivansh" rel="noopener">linkedin.com/in/chauhan-shivansh</a></li>
+          <li><span class="cl-label mono">GitHub</span><a href="https://github.com/Shivansh9307" rel="noopener">github.com/Shivansh9307</a></li>
+        </ul>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="wrap">
+    <div class="wrap footer-row">
       <p>
         © 2026 Shivansh Chauhan · Built with Astro · <a href="https://github.com/Shivansh9307/shivansh9307.github.io" rel="noopener">Source</a> ·
         Analytics by GoatCounter, without cookies
       </p>
+      <a class="back-top" href="#top">Back to top ↑</a>
     </div>
   </footer>
 
   <script>
-    // Click to enlarge the headshot. Focus goes back to the photo button when the dialog closes, however it closes.
-    const photo = document.querySelector<HTMLDialogElement>("#photo");
-    const opener = document.querySelector<HTMLButtonElement>("[data-photo-open]");
-    if (photo && opener) {
-      opener.addEventListener("click", () => photo.showModal());
-      photo.querySelector("[data-photo-close]")?.addEventListener("click", () => photo.close());
-      photo.addEventListener("click", (e) => {
-        if (e.target === photo) photo.close();
+    // Click to enlarge the headshot or the report screenshot. Esc, the close button or a click on the backdrop (the
+    // dialog element itself) closes it, and focus goes back to the button that opened it, however it closes.
+    const wire = (dialog: string, open: string, close: string) => {
+      const dlg = document.querySelector<HTMLDialogElement>(dialog);
+      const opener = document.querySelector<HTMLButtonElement>(open);
+      if (!dlg || !opener) return;
+      opener.addEventListener("click", () => dlg.showModal());
+      dlg.querySelector(close)?.addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => {
+        if (e.target === dlg) dlg.close();
       });
-      photo.addEventListener("close", () => opener.focus());
-    }
+      dlg.addEventListener("close", () => opener.focus());
+    };
+    wire("#photo", "[data-photo-open]", "[data-photo-close]");
+    wire("#shot", "[data-shot-open]", "[data-shot-close]");
   </script>
 
   <AskDock client:idle endpoint={ENDPOINT} sitekey={SITEKEY} answers={STATIC_ANSWERS} topicTitles={TOPIC_TITLES} />
 </Base>
 
 <style>
-  .nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(247, 245, 240, 0.92);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--rule);
-  }
-  .nav-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 60px;
-    gap: 16px;
-  }
-  .brand {
-    font: 600 1.1rem/1 var(--serif);
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .nav nav {
-    display: flex;
-    align-items: center;
-    gap: clamp(12px, 2.4vw, 26px);
-  }
-  .nav nav a {
-    color: var(--ink);
-    text-decoration: none;
-    font-size: 0.92rem;
-    font-weight: 500;
-  }
-  .nav nav a:hover {
-    color: var(--green);
-  }
-  .nav .cv {
-    padding: 7px 14px;
-    border: 1px solid var(--ink);
-    border-radius: 6px;
-  }
-  @media (max-width: 560px) {
-    .hide-sm {
-      display: none;
-    }
-  }
-
   .hero {
     padding-block: clamp(32px, 4vw, 64px) clamp(64px, 8vw, 112px);
   }
@@ -511,6 +494,108 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     border-radius: 6px;
     width: 100%;
   }
+  /* The screenshot is a button that opens it at full size. */
+  .shot-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--band-2);
+    cursor: zoom-in;
+  }
+  .shot-btn :global(img) {
+    transition: transform 320ms var(--ease);
+  }
+  .shot-hint {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--band-rule);
+    background: rgba(18, 20, 23, 0.86);
+    color: var(--band-text);
+    font: 500 0.75rem/1 var(--mono);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+  }
+  .shot-btn:hover .shot-hint,
+  .shot-btn:focus-visible .shot-hint {
+    opacity: 1;
+    transform: none;
+  }
+  @media (hover: none) {
+    .shot-hint {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shot-btn:hover :global(img) {
+      transform: scale(1.012);
+    }
+  }
+  .shot {
+    width: min(1200px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 12px;
+    border: 1px solid var(--band-rule);
+    border-radius: 14px;
+    overflow: auto;
+  }
+  .shot::backdrop {
+    background: rgba(18, 20, 23, 0.82);
+  }
+  .shot-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px 10px;
+    font: 400 0.8rem/1.4 var(--mono);
+    color: var(--band-muted);
+  }
+  .shot-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--band-rule);
+    border-radius: 50%;
+    background: var(--band-2);
+    color: var(--band-text);
+    cursor: pointer;
+  }
+  .shot-close:hover {
+    background: var(--band-3);
+  }
+  .shot :global(img) {
+    width: 100%;
+    max-height: calc(100dvh - 110px);
+    object-fit: contain;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shot[open] {
+      transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+    }
+    @starting-style {
+      .shot[open] {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+    }
+  }
   .hero-shot figcaption {
     margin-top: 12px;
     font: 400 0.78rem/1.4 var(--mono);
@@ -521,11 +606,36 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     padding-block: clamp(36px, 5vw, 56px);
   }
   .trail summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 20px;
     cursor: pointer;
     font-weight: 600;
     padding-block: 14px;
     border-top: 1px solid var(--rule);
     border-bottom: 1px solid var(--rule);
+    list-style: none;
+  }
+  .trail summary::-webkit-details-marker {
+    display: none;
+  }
+  /* A plus that turns into a minus: the disclosure marker, drawn so it matches the rest of the page. */
+  .trail summary > span:first-child::before {
+    content: "+";
+    display: inline-block;
+    width: 1.1em;
+    font: 600 1.1rem/1 var(--mono);
+    color: var(--green);
+  }
+  .trail[open] summary > span:first-child::before {
+    content: "−";
+  }
+  .trail-count {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--green);
   }
   .trail[open] summary {
     margin-bottom: 14px;
@@ -561,23 +671,31 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     word-break: break-all;
   }
 
+  /* An open 2x2 grid ruled like a ledger, not four boxed cards (from design/v2, revision 7g). */
   .how-grid {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 20px;
+    border-top: 1px solid var(--rule);
+  }
+  .how-grid li {
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--rule);
   }
   @media (min-width: 760px) {
     .how-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-  }
-  .how-grid li {
-    padding: 26px;
-    background: #fff;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
+    .how-grid li {
+      padding: 32px 36px 32px 0;
+    }
+    .how-grid li:nth-child(even) {
+      padding: 32px 0 32px 36px;
+      border-left: 1px solid var(--rule);
+    }
   }
   .how-grid .n {
     color: var(--green);
@@ -590,9 +708,15 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
   .how-grid p {
     color: var(--graphite);
   }
+  .how-grid p:not(.how-refs) {
+    flex: 1;
+  }
   .how-refs {
     margin: 0;
     font-size: 0.8rem;
+  }
+  .how-refs .sep {
+    color: var(--rule-strong);
   }
 
   .skills {
@@ -646,20 +770,69 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
   .contact {
     border-top: 0;
   }
+  /* The closing statement on the left, the ways to reach me ruled on the right. */
   .contact-grid {
     display: grid;
+    gap: 40px;
+  }
+  @media (min-width: 900px) {
+    .contact-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: end;
+      gap: 64px;
+    }
+  }
+  .contact h2 {
+    text-wrap: balance;
   }
   .contact-lede {
     margin-top: 16px;
     font-size: 1.1rem;
+    max-width: 52ch;
   }
-  .contact-links {
+  .contact-cta {
+    margin: 26px 0 0;
+  }
+  .contact .btn.primary {
+    background: var(--band-green);
+    border-color: var(--band-green);
+    color: var(--band);
+  }
+  .contact .btn.primary:hover {
+    background: var(--band-text);
+    border-color: var(--band-text);
+  }
+  .contact-list {
     list-style: none;
-    margin: 28px 0 0;
+    margin: 0;
     padding: 0;
-    display: grid;
-    gap: 12px;
-    font-size: 1.1rem;
+    border-top: 1px solid var(--band-rule);
+  }
+  .contact-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--band-rule);
+  }
+  .cl-label {
+    font-size: 0.74rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--band-muted);
+  }
+  .contact-list a {
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--band-text);
+    text-decoration-color: var(--band-rule);
+    overflow-wrap: anywhere;
+  }
+  .contact-list a:hover {
+    color: var(--band-green);
+    text-decoration-color: currentColor;
   }
   .footer {
     padding-block: 28px;
@@ -668,10 +841,24 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     border-top: 1px solid var(--band-rule);
     font-size: 0.85rem;
   }
+  .footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
   .footer p {
     margin: 0;
   }
   .footer a {
     color: var(--band-text);
+  }
+  .footer .back-top {
+    color: var(--band-muted);
+    text-decoration: none;
+  }
+  .footer .back-top:hover {
+    color: var(--band-green);
   }
 </style>

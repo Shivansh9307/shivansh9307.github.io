@@ -1,0 +1,54 @@
+/* Ledger: palette and type. Hexes and contrast are recorded in DESIGN_NOTES.md, revision 7.
+   The semantic aliases below (--surface, --accent, --border, ...) came in with revision 7g, so components ported from
+   design/v2 read the Ledger palette rather than that branch's cool-grey one. Change a colour in the first block; the
+   aliases follow. */
+:root {
+  --paper: #f7f5f0;
+  --paper-2: #efece4;
+  --ink: #15171c;
+  --graphite: #4a4f59;
+  --green: #0b6e4f;
+  --green-hover: #095a41;
+  --red: #b3261e;
+  --amber: #8a5a00;
+  --rule: #d9d5cc;
+  --rule-strong: #c4bfb3;
+
+  /* footage band */
+  --band: #121417;
+  --band-2: #1b1e23;
+  --band-3: #23272e;
+  --band-text: #f7f5f0;
+  --band-body: #d9dce1;
+  --band-muted: #a9aeb6;
+  --band-green: #3fbf8f;
+  --band-amber: #e8b44a;
+  --band-rule: rgba(247, 245, 240, 0.14);
+
+  /* Semantic aliases */
+  --surface: var(--paper);
+  --surface-elevated: #fff;
+  --surface-subtle: var(--paper-2);
+  --border: var(--rule);
+  --border-strong: var(--rule-strong);
+  --muted: var(--graphite);
+  --accent: var(--green);
+  --accent-hover: var(--green-hover);
+  --band-accent: var(--band-green);
+  --band-border: var(--band-rule);
+  --band-surface: var(--band-2);
+  --band-elevated: var(--band-3);
+
+  --serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --text-sm: 0.875rem;
+  --text-compact: 0.8125rem;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wrap: 1180px;
+  --gutter: clamp(20px, 4vw, 40px);
+  --nav-h: 64px;
+  color-scheme: light;
+}

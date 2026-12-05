@@ -1060,3 +1060,56 @@ visitor could reach it only by scrolling to it, and nothing marked it as AI.
   terms forbid getting around quota limits, and developers report projects restricted for running several free-tier
   projects as one, so the key is a standby: used only when the main key is missing or rejected (401, 403, 400
   `API_KEY_INVALID`), never after a 429 or 503. A unit test pins that rule.
+
+
+### Revision 7g: the best of design/v2, on the Ledger base (2026-12-05, branch `redesign/v3`)
+
+**Why.** `design/v2` (commit `7253a2c`) was a full restyle of this rebuild. Reviewed against `rebuild/v2` and the live
+site, its interaction layer was the strongest work on any branch, while its theme and type changes moved the page
+towards a generic, cool-grey SaaS look and broke two of this site's own rules. This revision takes the first and
+declines the second. `design/v2` and `rebuild/v2` are left as they were.
+
+**Taken from design/v2, adapted to Ledger.**
+- **Provenance popovers** (`ProvenanceLink.astro`, `provenance()` and `soleFact()` in `facts.ts`). Every hero chip
+  figure and every case-study chip that is one fact is a button: hover (fine pointers), focus or tap shows where it is
+  checked (repo or CV), the pinned commit, the file and line, and a link to the line. A second tap or Esc closes it,
+  even while the trigger keeps focus (`is-dismissed`; design/v2's version could not be closed by a second tap on a
+  phone because `:focus-within` kept it open). `motion.ts` shifts each popover inside the viewport with a 16 px
+  margin, for all of them up front and on resize, because a hidden absolutely positioned popover still adds to the
+  page's scroll width. Measured: zero horizontal overflow at 375, 1280 and 1440 with each of the eight opened.
+- **Gate console** (`GatePipeline.astro`) replaces the gate table: each gate, PASS and its time (linked to the report
+  line), with a bar for the time on one linear scale that draws in on reveal. design/v2 also printed the gates' summed time: that total is not in the report, so it is not a fact, and it was dropped.
+- **Stage upgrades** (`CaseStudy.astro`): a 3 px progress bar on the frame, a "03 / 05 · title" line above it, left
+  and right arrows to step chapters from any stage control (focus follows), chapter buttons and Play/Captions as joined
+  segmented groups, and a rail beside the chapter text that lights for the active chapter. The arrow hint shows only
+  for fine pointers. The last-chapter rule from 7a still holds: the stage stays fully visible for 440/280 px (finance/agent)
+  of scroll at 1440x900 and 260/220 px at 1280x600.
+- **Scroll progress hairline** (`.scroll-rail`): CSS `animation-timeline: scroll()`, a `--scroll-p` fallback from
+  `motion.ts`, hidden under reduced motion.
+- **Nav** (`Nav.astro`): still sticky and the same height (no layout shift on scroll), flush at the top and ruled
+  with a soft shadow once scrolled (`html.is-scrolled`). The section on screen underlines its link, ranked by
+  viewport share as revision 6 settled; How I work, Skills and Earlier projects light no link, and nothing is lit
+  over the hero. "Download CV" above 560 px, "CV" below.
+- **Report lightbox**: the hero screenshot opens full size in a native `<dialog>` (lazy, so nothing extra loads
+  until it is opened), with the same close paths and focus return as the photo.
+- **Closing contact band**: "Every figure on this page ties to a source." with the right-to-work line, the CV button
+  and a ruled Email / LinkedIn / GitHub list; Back to top in the footer.
+- **Smaller**: the evidence trail summary shows its entry count and a +/− marker; How I work is an open 2x2 grid
+  ruled like a ledger rather than four boxed cards; `::selection`, link underline-colour transitions, `.btn:active`.
+- **Tokens** moved to `src/styles/tokens.css`, with semantic aliases (`--surface`, `--accent`, `--border`,
+  `--band-accent`, ...) pointing at the Ledger values, so components from design/v2 read this palette.
+
+**Declined, and why.**
+- The cool-grey `#F6F7F9` surface and emerald-400 `#34D399`: they trade the warm ledger paper, the page's identity,
+  for a common SaaS palette, and the Ledger contrast table above is already measured.
+- Dropping JetBrains Mono: file:line references and figures are code, and mono is what marks them as checkable.
+- Removing every eyebrow, and the centred hero that put Download CV, the Ask button, the chips and the right-to-work
+  line below the fold: those are what a hiring manager acts on in the first screen.
+- The masked `translateY(104%)` headline rise: it hides the text on the first frame; 7a chose the 10 px rise for LCP.
+- Plain-text data labels: "synthetic data" stays a tinted pill, per the evidence rules.
+- Deleting the "why" comments in `CaseStudy.astro` and `Timeline.astro`.
+
+**Measured** (`astro preview`, local Lighthouse 12): mobile 96 / 100 / 100 / 100, LCP 2.4 s; desktop 100 / 100 / 100 / 100,
+LCP 0.6 s. Mobile CLS is 0.017, from the hero chips while web fonts swap in. `rebuild/v2` measures the identical
+0.017 on the same element (7a recorded CLS 0, so it came in with a later rebuild change), so it predates this revision;
+it is left for a separate fix.

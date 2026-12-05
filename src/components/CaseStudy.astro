@@ -1,7 +1,9 @@
 ---
-import { fact, fill, repoUrl, source } from "../lib/facts";
-import { GATES, type Study } from "../content/studies";
+import { fill, repoUrl, soleFact, source } from "../lib/facts";
+import { type Study } from "../content/studies";
 import { SPARKLE_SVG } from "../lib/sparkle";
+import GatePipeline from "./GatePipeline.astro";
+import ProvenanceLink from "./ProvenanceLink.astro";
 
 interface Props {
   study: Study;
@@ -20,7 +22,13 @@ const headingId = `${study.id}-title`;
     <p class="takeaway"><strong>Business takeaway.</strong> {fill(study.takeaway)}</p>
     {study.role && <p class="role">{study.role}</p>}
     <ul class="chips">
-      {study.chips.map(([v, l]) => <li class="chip"><b>{fill(v)}</b> {l}</li>)}
+      {
+        // A chip whose value is one fact gets a provenance popover; anything composite stays plain text.
+        study.chips.map(([v, l]) => {
+          const id = soleFact(v);
+          return <li class="chip"><b>{id ? <ProvenanceLink factId={id} label={l} /> : fill(v)}</b> {l}</li>;
+        })
+      }
     </ul>
     <p class="repo-link">
       <a class="btn" href={repoUrl(study.repo)} rel="noopener">Read the code and evidence on GitHub</a>
@@ -32,6 +40,12 @@ const headingId = `${study.id}-title`;
     <div class="wrap study-grid">
       <div class="stage-col">
         <figure class="stage" data-stage>
+          <!-- Which chapter is on the stage; the script updates it. The buttons below carry the accessible names. -->
+          <div class="stage-meta" aria-hidden="true">
+            <span class="stage-count mono" data-stage-count>01 / {String(study.chapters.length).padStart(2, "0")}</span>
+            <span class="stage-title" data-stage-title>{study.chapters[0].title}</span>
+            <span class="stage-kbd mono">← → to step</span>
+          </div>
           <div class="frame">
             <video
               data-video
@@ -44,6 +58,7 @@ const headingId = `${study.id}-title`;
             >
               <track kind="captions" srclang="en" label="English" src={`${media(study.chapters[0].slug)}.vtt`} />
             </video>
+            <div class="vid-progress" aria-hidden="true"><i data-progress></i></div>
           </div>
           <div class="controls">
             <ol class="chapter-buttons" aria-label="Chapters">
@@ -70,7 +85,7 @@ const headingId = `${study.id}-title`;
       <ol class="chapters">
         {
           study.chapters.map((c, i) => (
-            <li class="chapter" id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt} data-start={c.start}>
+            <li class:list={["chapter", { active: i === 0 }]} id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt} data-title={c.title} data-start={c.start}>
               <p class="eyebrow">Chapter {i + 1}</p>
               <h3>{c.title}</h3>
               {c.body.map((p) => <p>{fill(p)}</p>)}
@@ -91,29 +106,7 @@ const headingId = `${study.id}-title`;
   </div>
 
   <div class="wrap proof reveal">
-    {
-      study.id === "agent" && (
-        <div class="gates">
-          <h3>The eight gates, as run on {fact("agt.date")}</h3>
-          <table>
-            <caption class="sr-only">Verification gates G0 to G7 with result and duration</caption>
-            <thead>
-              <tr><th scope="col">Gate</th><th scope="col">What it checks</th><th scope="col">Result</th><th scope="col" class="num">Time</th></tr>
-            </thead>
-            <tbody>
-              {GATES.map(([id, name, f]) => (
-                <tr>
-                  <td class="mono">{id}</td>
-                  <td>{name}</td>
-                  <td><span class="pass">PASS</span></td>
-                  <td class="num mono"><a href={source(f).href} rel="noopener">{fact(f)}</a></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )
-    }
+    {study.id === "agent" && <GatePipeline />}
     <h3>What it proves, and where to check</h3>
     <table class="evidence">
       <caption class="sr-only">Each claim with its value and the file and line it comes from</caption>
@@ -265,9 +258,15 @@ const headingId = `${study.id}-title`;
       order: 1;
       gap: 0;
     }
+    /* A rail beside the chapters: the active one lights green, so the reader sees which text the stage is showing. */
     .chapter {
       min-height: 32vh;
-      padding-block: 4vh;
+      padding: 4vh 0 4vh 22px;
+      border-left: 2px solid var(--band-rule);
+      transition: border-color 240ms var(--ease);
+    }
+    .chapter.active {
+      border-left-color: var(--band-green);
     }
     .chapter:not(.active) h3,
     .chapter:not(.active) p:not(.eyebrow) {
@@ -275,7 +274,7 @@ const headingId = `${study.id}-title`;
       transition: color 300ms var(--ease);
     }
     .chapter:first-child {
-      padding-top: 0;
+      padding-top: 4px;
     }
     .inline-media {
       display: none;
@@ -298,7 +297,46 @@ const headingId = `${study.id}-title`;
       padding-block: 0 48px;
     }
   }
+  .stage {
+    margin: 0;
+  }
+  .stage-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    min-width: 0;
+  }
+  .stage-count {
+    flex: none;
+    color: var(--band-green);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .stage-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--band-text);
+    font-weight: 500;
+  }
+  /* The arrow keys work from any stage control; the hint is only for keyboards and mice. */
+  .stage-kbd {
+    display: none;
+    flex: none;
+    color: var(--band-muted);
+    font-size: 0.75rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stage-kbd {
+      display: inline;
+    }
+  }
   .frame {
+    position: relative;
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--band-rule);
@@ -310,6 +348,23 @@ const headingId = `${study.id}-title`;
     height: 100%;
     object-fit: cover;
   }
+  /* How far through the clip: a 3px bar on the frame's bottom edge. */
+  .vid-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(247, 245, 240, 0.14);
+    pointer-events: none;
+  }
+  .vid-progress i {
+    display: block;
+    height: 100%;
+    background: var(--band-green);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
   .controls {
     display: flex;
     flex-wrap: wrap;
@@ -318,22 +373,29 @@ const headingId = `${study.id}-title`;
     gap: 12px;
     margin-top: 14px;
   }
-  .chapter-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  /* Chapter buttons and playback toggles as joined, segmented groups. */
+  .chapter-buttons,
+  .toggles {
+    display: inline-flex;
     list-style: none;
     margin: 0;
     padding: 0;
+    border: 1px solid var(--band-rule);
+    border-radius: 8px;
+    background: var(--band-2);
+    overflow: hidden;
+  }
+  .chapter-buttons li + li button,
+  .toggles .ctl + .ctl {
+    border-left: 1px solid var(--band-rule);
   }
   .chapter-buttons button,
   .ctl {
     min-width: 44px;
     min-height: 40px;
     padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid var(--band-rule);
-    background: var(--band-2);
+    border: 0;
+    background: transparent;
     color: var(--band-muted);
     font: 600 0.82rem/1 var(--mono);
     cursor: pointer;
@@ -341,20 +403,21 @@ const headingId = `${study.id}-title`;
   }
   .chapter-buttons button:hover,
   .ctl:hover {
+    background: var(--band-3);
     color: var(--band-text);
   }
   .chapter-buttons button[aria-current="true"] {
     background: var(--band-green);
-    border-color: var(--band-green);
     color: var(--band);
   }
   .ctl[aria-pressed="true"] {
-    color: var(--band-text);
-    border-color: var(--band-muted);
+    background: var(--band-3);
+    color: var(--band-green);
   }
-  .toggles {
-    display: flex;
-    gap: 6px;
+  /* The focus ring would be clipped by the group's rounded overflow; draw it inside. */
+  .chapter-buttons button:focus-visible,
+  .ctl:focus-visible {
+    outline-offset: -3px;
   }
   .provenance {
     margin-top: 12px;
@@ -367,9 +430,6 @@ const headingId = `${study.id}-title`;
   }
   .proof h3 {
     margin-bottom: 18px;
-  }
-  .gates {
-    margin-bottom: 56px;
   }
   table {
     width: 100%;
@@ -390,9 +450,6 @@ const headingId = `${study.id}-title`;
     border-bottom: 1px solid var(--rule);
     vertical-align: top;
   }
-  .num {
-    text-align: right;
-  }
   .value {
     white-space: nowrap;
     font-weight: 600;
@@ -400,11 +457,6 @@ const headingId = `${study.id}-title`;
   .src {
     font-size: 0.82rem;
     word-break: break-all;
-  }
-  .pass {
-    font: 700 0.75rem/1 var(--mono);
-    color: var(--green);
-    letter-spacing: 0.08em;
   }
   .data-note {
     margin-top: 28px;
@@ -443,6 +495,9 @@ const headingId = `${study.id}-title`;
     buttons: HTMLButtonElement[];
     play: HTMLButtonElement;
     cc: HTMLButtonElement;
+    progress: HTMLElement | null;
+    count: HTMLElement | null;
+    title: HTMLElement | null;
     active: number;
     userPaused: boolean;
     captions: boolean;
@@ -475,6 +530,9 @@ const headingId = `${study.id}-title`;
       buttons: Array.from(stageEl.querySelectorAll<HTMLButtonElement>("[data-goto]")),
       play: stageEl.querySelector("[data-play]")!,
       cc: stageEl.querySelector("[data-cc]")!,
+      progress: stageEl.querySelector("[data-progress]"),
+      count: stageEl.querySelector("[data-stage-count]"),
+      title: stageEl.querySelector("[data-stage-title]"),
       active: 0,
       userPaused: false,
       captions: false,
@@ -489,8 +547,24 @@ const headingId = `${study.id}-title`;
     s.video.addEventListener("play", syncPlay);
     s.video.addEventListener("pause", syncPlay);
 
+    // Progress bar. timeupdate fires about four times a second; rAF while playing keeps the bar smooth.
+    let progressFrame = 0;
+    const drawProgress = () => {
+      progressFrame = 0;
+      if (!s.progress) return;
+      const d = s.video.duration;
+      s.progress.style.transform = `scaleX(${d ? Math.min(1, s.video.currentTime / d).toFixed(4) : 0})`;
+      if (!s.video.paused) progressFrame = requestAnimationFrame(drawProgress);
+    };
+    s.video.addEventListener("play", () => (progressFrame ||= requestAnimationFrame(drawProgress)));
+    s.video.addEventListener("timeupdate", () => (progressFrame ||= requestAnimationFrame(drawProgress)));
+
+    const pad = (n: number) => String(n).padStart(2, "0");
+
     const load = (i: number, autoplay: boolean) => {
       s.active = i;
+      if (s.count) s.count.textContent = `${pad(i + 1)} / ${pad(s.chapters.length)}`;
+      if (s.title) s.title.textContent = s.chapters[i].dataset.title ?? "";
       s.buttons.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
       s.chapters.forEach((c, j) => c.classList.toggle("active", j === i));
       if (s.loaded !== i) {
@@ -498,6 +572,7 @@ const headingId = `${study.id}-title`;
         const base = ch.dataset.base!;
         const wide = s.video.clientWidth * devicePixelRatio > 1000;
         s.video.pause();
+        if (s.progress) s.progress.style.transform = "scaleX(0)";
         s.video.querySelectorAll("source").forEach((n) => n.remove());
         s.video.prepend(...sourcesFor(base, wide));
         s.video.poster = `${base}-poster.webp`;
@@ -522,16 +597,25 @@ const headingId = `${study.id}-title`;
 
     const canAuto = () => !reduced.matches && !s.userPaused;
 
-    s.buttons.forEach((b, i) =>
-      b.addEventListener("click", () => {
-        s.userPaused = false;
-        load(i, true);
-        // Put the chapter's top just above the active band (45-55% of the viewport), not its centre: centring a long
-        // last chapter scrolled the sticky stage out of view.
-        const top = s.chapters[i].getBoundingClientRect().top + scrollY - innerHeight * 0.42;
-        window.scrollTo({ top, behavior: reduced.matches ? "auto" : "smooth" });
-      }),
-    );
+    const goTo = (i: number, focusButton = false) => {
+      i = Math.max(0, Math.min(s.chapters.length - 1, i));
+      s.userPaused = false;
+      load(i, true);
+      if (focusButton) s.buttons[i].focus({ preventScroll: true });
+      // Put the chapter's top just above the active band (45-55% of the viewport), not its centre: centring a long
+      // last chapter scrolled the sticky stage out of view.
+      const top = s.chapters[i].getBoundingClientRect().top + scrollY - innerHeight * 0.42;
+      window.scrollTo({ top, behavior: reduced.matches ? "auto" : "smooth" });
+    };
+    s.buttons.forEach((b, i) => b.addEventListener("click", () => goTo(i)));
+    // Left and right arrows step chapters from any control on the stage (focus follows to the chapter button).
+    stageEl.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      const next = s.active + (e.key === "ArrowRight" ? 1 : -1);
+      if (next >= 0 && next < s.chapters.length) goTo(next, true);
+    });
     s.play.addEventListener("click", () => {
       if (s.loaded < 0) load(s.active, false);
       if (s.video.paused) {

@@ -24,7 +24,26 @@ export const source = (id: string) => {
   return { href, label: f.line ? `${file}:${f.line}` : file, path: f.path, pending: Boolean(r.note) };
 };
 
-export const repoUrl = (key: "fin" | "agt") => `https://github.com/${repos[key].slug}`;
+/** What the provenance popover (ProvenanceLink.astro) shows for a fact: where it is checked, at which commit. */
+export const provenance = (id: string) => {
+  const f = get(id);
+  const r = repos[f.repo];
+  const s = source(id);
+  const isCv = r.kind === "cv";
+  return {
+    value: f.value,
+    href: s.href,
+    path: f.line ? `${f.path}:${f.line}` : f.path,
+    scope: isCv ? "my CV" : (r.slug?.split("/")[1] ?? f.repo),
+    sha: isCv ? undefined : r.sha?.slice(0, 7),
+    isExternal: !isCv,
+  };
+};
+
+/** The fact id when a chip value is exactly one {{fact.id}} token, so it can carry a provenance popover. */
+export const soleFact = (text: string): string | undefined => /^\{\{([\w.]+)\}\}$/.exec(text)?.[1];
+
+export const repoUrl =(key: "fin" | "agt") => `https://github.com/${repos[key].slug}`;
 export const fileUrl = (key: "fin" | "agt" | "run", path: string) => `https://github.com/${repos[key].slug}/blob/${repos[key].sha}/${path}`;
 
 /** Replaces {{fact.id}} tokens in copy with their values; an unknown token fails the build. */

@@ -2,35 +2,7 @@
 @import "@fontsource-variable/newsreader/wght.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 
-/* Ledger: palette and type. Hexes and contrast are recorded in DESIGN_NOTES.md, revision 7. */
-:root {
-  --paper: #f7f5f0;
-  --paper-2: #efece4;
-  --ink: #15171c;
-  --graphite: #4a4f59;
-  --green: #0b6e4f;
-  --red: #b3261e;
-  --amber: #8a5a00;
-  --rule: #d9d5cc;
-
-  /* footage band */
-  --band: #121417;
-  --band-2: #1b1e23;
-  --band-text: #f7f5f0;
-  --band-muted: #a9aeb6;
-  --band-green: #3fbf8f;
-  --band-amber: #e8b44a;
-  --band-rule: rgba(247, 245, 240, 0.14);
-
-  --serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
-  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
-
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --wrap: 1180px;
-  --gutter: clamp(20px, 4vw, 40px);
-  color-scheme: light;
-}
+@import "./tokens.css";
 
 *,
 *::before,
@@ -55,6 +27,14 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
+::selection {
+  background: rgba(11, 110, 79, 0.18);
+  color: var(--ink);
+}
+.band ::selection {
+  background: rgba(63, 191, 143, 0.28);
+  color: var(--band-text);
+}
 img,
 video,
 picture {
@@ -66,9 +46,12 @@ a {
   color: var(--green);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  text-decoration-color: rgba(11, 110, 79, 0.4);
+  transition: color 180ms var(--ease), text-decoration-color 180ms var(--ease);
 }
 a:hover {
-  text-decoration-thickness: 2px;
+  color: var(--green-hover);
+  text-decoration-color: currentColor;
 }
 :focus-visible {
   outline: 2px solid var(--green);
@@ -121,6 +104,9 @@ strong {
 .mono {
   font-family: var(--mono);
 }
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
 .section {
   padding-block: clamp(72px, 9vw, 128px);
   border-top: 1px solid var(--rule);
@@ -141,6 +127,11 @@ strong {
 }
 .band a {
   color: var(--band-green);
+  text-decoration-color: rgba(63, 191, 143, 0.45);
+}
+.band a:hover {
+  color: var(--band-text);
+  text-decoration-color: currentColor;
 }
 .band .muted {
   color: var(--band-muted);
@@ -167,6 +158,47 @@ strong {
   top: 12px;
 }
 
+/* Scroll progress: a 2px hairline across the top. CSS scroll-driven where supported; elsewhere src/lib/motion.ts sets
+   --scroll-p. Hidden under reduced motion. */
+.scroll-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 80;
+  pointer-events: none;
+}
+.scroll-rail i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--green);
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p, 0));
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-rail i {
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-rail {
+    display: none;
+  }
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -181,11 +213,20 @@ strong {
   color: var(--ink);
   background: transparent;
   cursor: pointer;
-  transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease);
+  transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease),
+    transform 160ms var(--ease);
 }
 .btn:hover {
   background: var(--ink);
   color: var(--paper);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:active {
+    transform: none;
+  }
 }
 .btn.primary {
   background: var(--green);
