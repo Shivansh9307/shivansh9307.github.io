@@ -3,6 +3,8 @@ import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import Nav from "../components/Nav.astro";
 import ProvenanceLink from "../components/ProvenanceLink.astro";
+import Landscape from "../components/Landscape.astro";
+import StatusStrip from "../components/StatusStrip.astro";
 import CaseStudy from "../components/CaseStudy.astro";
 import Timeline from "../components/Timeline.astro";
 import AskDock from "../components/AskDock.tsx";
@@ -53,6 +55,8 @@ const TIMELINE = buildTimeline(cv);
 const TOPIC_TITLES = Object.fromEntries(studies.map((s) => [s.id, s.title]));
 // The hero headline, split into words for a one-time rise (CSS only; no motion under reduced motion).
 const HEADLINE = "I build Power BI reporting that ties to source, and I prove it.".split(" ");
+// "and I prove it." is set in italic: the claim in roman, the person who stands behind it in the human voice.
+const ITALIC_FROM = HEADLINE.indexOf("and");
 ---
 
 <Base>
@@ -71,7 +75,9 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
               <p class="eyebrow">Data &amp; BI Analyst · London</p>
             </div>
           </div>
-          <h1>{HEADLINE.map((w, i) => <Fragment><span class="w" style={`--i:${i}`}>{w}</span>{" "}</Fragment>)}</h1>
+          <h1>
+            {HEADLINE.map((w, i) => (i < ITALIC_FROM ? <Fragment><span class="w" style={`--i:${i}`}>{w}</span>{" "}</Fragment> : <Fragment><em class="w" style={`--i:${i}`}>{w}</em>{i < HEADLINE.length - 1 ? " " : ""}</Fragment>))}<span class="caret" aria-hidden="true">_</span>
+          </h1>
           <p class="hero-lede">
             Over six years across product analytics, MIS and enterprise reporting, most recently as Senior Analyst building Power BI reporting
             for Emirates Global Aluminium. Two current projects show the method end to end, with the evidence committed.
@@ -107,6 +113,10 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
           </button>
           <figcaption>UK Group Finance Reporting · executive summary, as committed in the repo's screenshots</figcaption>
         </figure>
+      </div>
+      <div class="wrap hero-foot">
+        <Landscape />
+        <StatusStrip />
       </div>
       <!-- The report at full size, fetched only when opened (loading="lazy" inside a closed dialog). -->
       <dialog id="shot" class="shot band" aria-label="UK Group Finance Reporting executive summary, full size">
@@ -241,8 +251,11 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
           {
             ARCHIVE.map((a) => (
               <li>
-                <a href={`https://github.com/Shivansh9307/${a.repo}`} rel="noopener">{a.name}</a>
-                <span>{a.line}</span>
+                <a href={`https://github.com/Shivansh9307/${a.repo}`} rel="noopener">
+                  <span class="ar-name">{a.name}</span>
+                  <span class="ar-repo mono">{a.repo} ↗</span>
+                </a>
+                <span class="ar-line">{a.line}</span>
               </li>
             ))
           }
@@ -263,9 +276,9 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
           </p>
         </div>
         <ul class="contact-list reveal">
-          <li><span class="cl-label mono">Email</span><a href="mailto:shivansh369.chauhan@gmail.com">shivansh369.chauhan@gmail.com</a></li>
-          <li><span class="cl-label mono">LinkedIn</span><a href="https://www.linkedin.com/in/chauhan-shivansh" rel="noopener">linkedin.com/in/chauhan-shivansh</a></li>
-          <li><span class="cl-label mono">GitHub</span><a href="https://github.com/Shivansh9307" rel="noopener">github.com/Shivansh9307</a></li>
+          <li><span class="cl-label mono">Email</span><span class="leader" aria-hidden="true"></span><a href="mailto:shivansh369.chauhan@gmail.com">shivansh369.chauhan@gmail.com</a></li>
+          <li><span class="cl-label mono">LinkedIn</span><span class="leader" aria-hidden="true"></span><a href="https://www.linkedin.com/in/chauhan-shivansh" rel="noopener">linkedin.com/in/chauhan-shivansh</a></li>
+          <li><span class="cl-label mono">GitHub</span><span class="leader" aria-hidden="true"></span><a href="https://github.com/Shivansh9307" rel="noopener">github.com/Shivansh9307</a></li>
         </ul>
       </div>
     </section>
@@ -304,7 +317,7 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
 
 <style>
   .hero {
-    padding-block: clamp(32px, 4vw, 64px) clamp(64px, 8vw, 112px);
+    padding-block: clamp(32px, 4vw, 64px) clamp(28px, 4vw, 48px);
   }
   /* The report screenshot lines up with the top of the copy, so it fills the first screen instead of sitting low. */
   .hero-grid {
@@ -348,7 +361,7 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
   }
   .who-name {
     margin: 0 0 6px;
-    font: 600 1.6rem/1.15 var(--serif);
+    font: 500 1.7rem/1.15 var(--serif);
     color: var(--ink);
   }
   @media (max-width: 639px) {
@@ -446,10 +459,35 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     margin: 0;
   }
   .hero h1 {
-    font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.02em;
+    font-size: clamp(2.6rem, 1.4rem + 4.2vw, 4.75rem);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
     text-wrap: balance;
+  }
+  .hero h1 em {
+    color: var(--green);
+  }
+  /* A typewriter caret after the claim: it blinks a few times, then rests. Static under reduced motion. */
+  .caret {
+    display: inline-block;
+    margin-left: 0.04em;
+    font: 400 0.62em/1 var(--mono);
+    color: var(--green);
+    vertical-align: 0.04em;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .caret {
+      animation: blink 1.1s steps(1, end) 0.9s 6;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .hero-foot {
+    margin-top: clamp(40px, 6vw, 72px);
   }
   /* One quiet entrance: each word rises 10px into place, once. Transform only, so the text is readable from the
      first frame and nothing moves the layout (no CLS) or delays LCP. Off under reduced motion. */
@@ -744,27 +782,58 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     max-width: 80ch;
   }
 
+  /* Earlier projects as an index, in the same voice as the case-study chapters: serif name, mono repo, the row steps in
+     and turns italic under the pointer. */
   .archive {
     list-style: none;
     margin: 0;
     padding: 0;
+    border-top: 1px solid var(--ink);
   }
   .archive li {
-    display: grid;
-    gap: 4px 40px;
-    padding-block: 16px;
-    border-top: 1px solid var(--rule);
-  }
-  @media (min-width: 760px) {
-    .archive li {
-      grid-template-columns: 200px minmax(0, 1fr);
-    }
+    padding-block: 18px 20px;
+    border-bottom: 1px solid var(--rule);
   }
   .archive a {
-    font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 24px;
+    color: var(--ink);
+    text-decoration: none;
   }
-  .archive span {
+  .ar-name {
+    font: 400 clamp(1.45rem, 1.1rem + 1.2vw, 2rem) / 1.15 var(--serif);
+    letter-spacing: -0.015em;
+    transition:
+      transform 380ms var(--ease),
+      color 200ms var(--ease);
+  }
+  .ar-repo {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
     color: var(--graphite);
+  }
+  .ar-line {
+    display: block;
+    margin-top: 6px;
+    max-width: 72ch;
+    color: var(--graphite);
+    font-size: 1rem;
+  }
+  .archive a:is(:hover, :focus-visible) .ar-name {
+    color: var(--green);
+    font-style: italic;
+    transform: translateX(10px);
+  }
+  .archive a:is(:hover, :focus-visible) .ar-repo {
+    color: var(--green);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .archive a:is(:hover, :focus-visible) .ar-name {
+      transform: none;
+    }
   }
 
   .contact {
@@ -808,12 +877,12 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     padding: 0;
     border-top: 1px solid var(--band-rule);
   }
+  /* A ledger line: label, dotted leader, value. Below 480px the value drops under its label and the leader goes. */
   .contact-list li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 6px 16px;
+    gap: 6px 12px;
     padding: 16px 0;
     border-bottom: 1px solid var(--band-rule);
   }
@@ -823,8 +892,22 @@ const HEADLINE = "I build Power BI reporting that ties to source, and I prove it
     text-transform: uppercase;
     color: var(--band-muted);
   }
+  .leader {
+    flex: 1 1 24px;
+    min-width: 24px;
+    border-bottom: 1px dotted var(--band-muted);
+    transform: translateY(-4px);
+  }
+  @media (max-width: 480px) {
+    .leader {
+      display: none;
+    }
+    .contact-list li {
+      flex-direction: column;
+    }
+  }
   .contact-list a {
-    font-size: 1.05rem;
+    font-size: 1.1rem;
     font-weight: 500;
     color: var(--band-text);
     text-decoration-color: var(--band-rule);

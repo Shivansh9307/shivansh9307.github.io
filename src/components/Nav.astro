@@ -50,7 +50,8 @@ const { cvHref } = Astro.props;
     gap: 16px;
   }
   .brand {
-    font: 600 1.1rem/1 var(--serif);
+    font: 500 1.25rem/1 var(--serif);
+    letter-spacing: -0.01em;
     color: var(--ink);
     text-decoration: none;
     white-space: nowrap;
@@ -68,8 +69,9 @@ const { cvHref } = Astro.props;
     padding-block: 8px;
     color: var(--ink);
     text-decoration: none;
-    font-size: 0.92rem;
-    font-weight: 500;
+    font: 500 0.74rem/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     white-space: nowrap;
   }
   nav a:hover {
@@ -114,6 +116,13 @@ const { cvHref } = Astro.props;
     .hide-sm,
     .cv-long {
       display: none;
+    }
+    /* Mono capitals run wide: tighten them so brand, links and the CV button fit a 360px screen. */
+    nav a {
+      letter-spacing: 0.04em;
+    }
+    nav .cv {
+      padding: 7px 10px;
     }
   }
 </style>

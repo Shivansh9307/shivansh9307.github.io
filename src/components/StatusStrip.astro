@@ -1,0 +1,50 @@
+---
+// A one-line ledger footer for the hero: where I am and the local time (live), the role, and that every figure is pinned
+// to a source commit, with the build date. It says "pinned", not "checked at build": check-facts needs the local clones,
+// so a CI build skips it (see CLAUDE.md). No figures of its own.
+const built = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
+---
+
+<div class="strip mono">
+  <span class="cell">London <span class="clock" data-clock aria-hidden="true"></span></span>
+  <span class="cell">Data &amp; BI Analyst</span>
+  <span class="cell">Every figure pinned to a source commit · built {built}</span>
+</div>
+
+<script>
+  // London time, refreshed each minute. Text only appears once JS runs; the slot keeps its width so nothing shifts.
+  const el = document.querySelector<HTMLElement>("[data-clock]");
+  if (el) {
+    const fmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London", timeZoneName: "short" });
+    const tick = () => (el.textContent = `· ${fmt.format(new Date())}`);
+    tick();
+    setTimeout(() => (tick(), setInterval(tick, 60_000)), (60 - new Date().getSeconds()) * 1000);
+  }
+</script>
+
+<style>
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding-block: 12px;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--graphite);
+  }
+  .clock {
+    display: inline-block;
+    min-width: 11ch;
+    color: var(--ink);
+  }
+  @media (max-width: 760px) {
+    .strip {
+      flex-direction: column;
+      gap: 6px;
+    }
+  }
+</style>

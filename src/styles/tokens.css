@@ -1,3 +1,34 @@
+/* Metric-matched fallbacks (revision 8). Until the web fonts arrive, text is set in a local face scaled to the same
+   width (size-adjust measured in Chrome against Newsreader and JetBrains Mono), so the hero's lines wrap where they will
+   wrap in the real font and the swap does not move the page. */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Georgia");
+  size-adjust: 96.1%;
+}
+@font-face {
+  font-family: "Newsreader Fallback";
+  font-style: italic;
+  src: local("Georgia Italic"), local("Georgia-Italic");
+  size-adjust: 89.1%;
+}
+@font-face {
+  font-family: "Newsreader Fallback TNR";
+  src: local("Times New Roman");
+  size-adjust: 105.3%;
+}
+@font-face {
+  font-family: "Newsreader Fallback TNR";
+  font-style: italic;
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT");
+  size-adjust: 99.6%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Consolas");
+  size-adjust: 109.1%;
+}
+
 /* Ledger: palette and type. Hexes and contrast are recorded in DESIGN_NOTES.md, revision 7.
    The semantic aliases below (--surface, --accent, --border, ...) came in with revision 7g, so components ported from
    design/v2 read the Ledger palette rather than that branch's cool-grey one. Change a colour in the first block; the
@@ -39,9 +70,8 @@
   --band-surface: var(--band-2);
   --band-elevated: var(--band-3);
 
-  --serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
-  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --serif: "Newsreader Variable", "Newsreader Fallback", "Newsreader Fallback TNR", Georgia, serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono Fallback", "Courier New", ui-monospace, monospace;
 
   --text-sm: 0.875rem;
   --text-compact: 0.8125rem;

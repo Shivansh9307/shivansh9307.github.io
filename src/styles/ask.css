@@ -16,7 +16,8 @@
   border-radius: 999px;
   background: var(--band-amber);
   color: var(--ink);
-  font: 600 0.95rem/1 var(--sans);
+  font: 600 0.8rem/1 var(--mono);
+  letter-spacing: 0.02em;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(21, 23, 28, 0.2), 0 0 0 1px rgba(21, 23, 28, 0.08);
   visibility: hidden;
@@ -135,7 +136,7 @@ html:has(.ask-dock:modal) {
   background: #fdf1d6;
   border-bottom: 1px solid #e2b65a;
   color: #5a3a00;
-  font: 500 0.9rem/1.4 var(--sans);
+  font: 500 0.95rem/1.4 var(--serif);
 }
 .ask-warn svg {
   flex: none;
@@ -163,7 +164,7 @@ html:has(.ask-dock:modal) {
   min-width: 0;
 }
 .ask-title h2 {
-  font: 600 1rem/1.25 var(--sans);
+  font: 600 1.1rem/1.25 var(--serif);
   letter-spacing: 0;
 }
 .ask-status {
@@ -401,7 +402,7 @@ html:has(.ask-dock:modal) {
   border-radius: 999px;
   background: #fff;
   color: var(--ink);
-  font: 500 0.84rem/1.35 var(--sans);
+  font: 500 0.92rem/1.35 var(--serif);
   text-align: left;
   cursor: pointer;
 }
@@ -485,7 +486,7 @@ html:has(.ask-dock:modal) {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 400 1rem/1.45 var(--sans);
+  font: 400 1.05rem/1.45 var(--serif);
   resize: none;
   outline: none;
 }
@@ -518,7 +519,7 @@ html:has(.ask-dock:modal) {
   height: 38px;
   margin-left: auto;
   padding: 0 4px;
-  font: 500 0.78rem/1 var(--sans);
+  font: 500 0.72rem/1 var(--mono);
   color: var(--graphite);
   white-space: nowrap;
   cursor: default;

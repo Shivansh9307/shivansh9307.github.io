@@ -11,6 +11,8 @@ interface Props {
 const { study } = Astro.props;
 const media = (slug: string) => `/media/${study.id}/${slug}`;
 const headingId = `${study.id}-title`;
+const theatreId = `${study.id}-theatre`;
+const pad = (n: number) => String(n).padStart(2, "0");
 ---
 
 <section id={study.id} class="study section" aria-labelledby={headingId}>
@@ -36,74 +38,96 @@ const headingId = `${study.id}-title`;
     </p>
   </div>
 
-  <div class="band study-band">
-    <div class="wrap study-grid">
-      <div class="stage-col">
-        <figure class="stage" data-stage>
-          <!-- Which chapter is on the stage; the script updates it. The buttons below carry the accessible names. -->
-          <div class="stage-meta" aria-hidden="true">
-            <span class="stage-count mono" data-stage-count>01 / {String(study.chapters.length).padStart(2, "0")}</span>
-            <span class="stage-title" data-stage-title>{study.chapters[0].title}</span>
-            <span class="stage-kbd mono">← → to step</span>
-          </div>
-          <div class="frame">
-            <video
-              data-video
-              muted
-              playsinline
-              loop
-              preload="none"
-              data-poster={`${media(study.chapters[0].slug)}-poster.webp`}
-              aria-label={`${study.title}: ${study.chapters[0].alt}`}
-            >
-              <track kind="captions" srclang="en" label="English" src={`${media(study.chapters[0].slug)}.vtt`} />
-            </video>
-            <div class="vid-progress" aria-hidden="true"><i data-progress></i></div>
-          </div>
-          <div class="controls">
-            <ol class="chapter-buttons" aria-label="Chapters">
-              {
-                study.chapters.map((c, i) => (
-                  <li>
-                    <button type="button" data-goto={i} aria-current={i === 0 ? "true" : undefined}>
-                      <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-                      <span class="sr-only">Play chapter {i + 1}: {c.title}</span>
-                    </button>
-                  </li>
-                ))
-              }
-            </ol>
-            <div class="toggles">
-              <button type="button" class="ctl" data-play aria-pressed="false">Play</button>
-              <button type="button" class="ctl" data-cc aria-pressed="false">Captions</button>
-            </div>
-          </div>
-          <figcaption class="provenance">{study.provenance}</figcaption>
-        </figure>
-      </div>
 
-      <ol class="chapters">
-        {
-          study.chapters.map((c, i) => (
-            <li class:list={["chapter", { active: i === 0 }]} id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt} data-title={c.title} data-start={c.start}>
-              <p class="eyebrow">Chapter {i + 1}</p>
-              <h3>{c.title}</h3>
-              {c.body.map((p) => <p>{fill(p)}</p>)}
-              <div class="inline-media">
-                <button type="button" class="poster-btn" data-inline={i} aria-label={`Play chapter ${i + 1}: ${c.alt}`}>
-                  <picture>
-                    <source srcset={`${media(c.slug)}-poster.avif`} type="image/avif" />
-                    <img src={`${media(c.slug)}-poster.webp`} alt="" width="1280" height="720" loading="lazy" decoding="async" />
-                  </picture>
-                  <span class="play-badge" aria-hidden="true">▶ Play</span>
+  <!-- The chapter index. Each row opens the theatre (below) at that chapter; on a fine pointer, hovering a row shows its
+       clip in the crop-mark frame first, and opening grows that frame to fill the screen. Without JS every chapter's
+       full text is here and nothing is hidden. -->
+  <div class="band study-band">
+    <div class="wrap index-grid" data-index>
+      <div class="index-col">
+        <p class="index-head mono" aria-hidden="true"><span>Chapter</span><span>{study.chapters.length} clips · open one to watch</span></p>
+        <ol class="index">
+          {
+            study.chapters.map((c, i) => (
+              <li class="row" id={`${study.id}-${c.slug}`} data-chapter={i} data-base={media(c.slug)} data-alt={c.alt} data-title={c.title} data-start={c.start}>
+                <button type="button" class="row-open" data-open={i} aria-haspopup="dialog" aria-controls={theatreId}>
+                  <span class="num mono" aria-hidden="true">{pad(i + 1)}</span>
+                  <span class="row-title">{c.title}</span>
+                  <span class="cue mono" aria-hidden="true">Watch</span>
+                  <span class="sr-only">: watch chapter {i + 1}</span>
+                  <span class="thumb" aria-hidden="true">
+                    <picture>
+                      <source srcset={`${media(c.slug)}-poster.avif`} type="image/avif" />
+                      <img src={`${media(c.slug)}-poster.webp`} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+                    </picture>
+                  </span>
                 </button>
-              </div>
-            </li>
-          ))
-        }
-      </ol>
+                <div class="row-body">{c.body.map((p) => <p>{fill(p)}</p>)}</div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="peek-col" aria-hidden="true">
+        <div class="peek" data-peek>
+          <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+          <div class="peek-media">
+            <img data-peek-img alt="" width="1280" height="720" decoding="async" />
+            <video data-peek-video muted playsinline loop preload="none"></video>
+          </div>
+          <p class="peek-cap mono"><span data-peek-num>01</span><span data-peek-hint>Hover a chapter · click to open</span></p>
+        </div>
+      </div>
     </div>
   </div>
+
+  <!-- The theatre: one modal player per study. The frame grows out of the clicked row's preview (FLIP, in theatre.ts). -->
+  <dialog id={theatreId} class="theatre band" aria-label={`${study.title}: chapter clips`} data-theatre>
+    <div class="t-bg" aria-hidden="true"></div>
+    <div class="t-shell">
+      <header class="t-bar">
+        <span class="t-study mono">Case study {study.index} · {study.title}</span>
+        <span class="t-count mono" data-t-count>01 / {pad(study.chapters.length)}</span>
+        <button type="button" class="t-close" data-t-close aria-label="Close the player">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+      </header>
+      <div class="t-frame" data-t-frame>
+        <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+        <video data-t-video muted playsinline loop preload="none">
+          <track kind="captions" srclang="en" label="English" />
+        </video>
+        <div class="vid-progress" aria-hidden="true"><i data-t-progress></i></div>
+      </div>
+      <aside class="t-text" data-t-text aria-live="polite">
+        <p class="eyebrow" data-t-eyebrow>Chapter 1</p>
+        <h3 data-t-title>{study.chapters[0].title}</h3>
+        <div class="t-body" data-t-body></div>
+        <p class="provenance">{study.provenance}</p>
+      </aside>
+      <footer class="t-controls">
+        <button type="button" class="ctl" data-t-prev aria-label="Previous chapter">←</button>
+        <ol class="t-dots" aria-label="Chapters">
+          {
+            study.chapters.map((c, i) => (
+              <li>
+                <button type="button" data-t-goto={i}>
+                  <span aria-hidden="true">{pad(i + 1)}</span>
+                  <span class="sr-only">Chapter {i + 1}: {c.title}</span>
+                </button>
+              </li>
+            ))
+          }
+        </ol>
+        <button type="button" class="ctl" data-t-next aria-label="Next chapter">→</button>
+        <span class="t-gap"></span>
+        <button type="button" class="ctl" data-t-play aria-pressed="false">Play</button>
+        <button type="button" class="ctl" data-t-cc aria-pressed="false">Captions</button>
+        <span class="t-kbd mono" aria-hidden="true">← → step · Esc close</span>
+      </footer>
+    </div>
+  </dialog>
+
 
   <div class="wrap proof reveal">
     {study.id === "agent" && <GatePipeline />}
@@ -131,6 +155,7 @@ const headingId = `${study.id}-title`;
     <p class="data-note"><strong>Data.</strong> {fill(study.dataNote)}</p>
   </div>
 </section>
+
 
 <style>
   .study-head {
@@ -181,250 +206,476 @@ const headingId = `${study.id}-title`;
     margin: 26px 0 0;
   }
   .study-band {
-    padding-block: clamp(40px, 6vw, 80px);
+    padding-block: clamp(48px, 7vw, 96px);
   }
-  .study-grid {
+  .index-grid {
     display: grid;
     gap: 40px;
   }
-  .stage-col {
-    display: none;
+  .index-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--band-text);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--band-muted);
   }
-  .chapters {
+  .index {
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+  .row {
+    border-bottom: 1px solid var(--band-rule);
+  }
+  .row-open {
     display: grid;
-    gap: 56px;
-  }
-  .chapter h3 {
-    font-size: 1.6rem;
-    margin-bottom: 14px;
-    color: var(--band-text);
-  }
-  .chapter p:not(.eyebrow) {
-    color: #d9dce1;
-    max-width: 62ch;
-  }
-  .poster-btn {
-    position: relative;
-    display: block;
+    grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 18px;
     width: 100%;
-    margin-top: 18px;
-    padding: 0;
-    border: 1px solid var(--band-rule);
-    border-radius: 10px;
-    overflow: hidden;
-    background: #000;
+    padding: 22px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--band-text);
+    text-align: left;
+    font: inherit;
     cursor: pointer;
-    aspect-ratio: 16 / 9;
   }
-  .poster-btn img {
+  .num {
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    color: var(--band-green);
+  }
+  .row-title {
+    font: 400 clamp(1.6rem, 1.1rem + 1.9vw, 2.55rem) / 1.08 var(--serif);
+    letter-spacing: -0.02em;
+    transition:
+      color 260ms var(--ease),
+      transform 420ms var(--ease);
+  }
+  .cue {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--band-muted);
+    transition: color 200ms var(--ease);
+  }
+  .cue::after {
+    content: " ▸";
+  }
+  :global(html:not(.js)) .cue {
+    display: none;
+  }
+  /* On a phone each row carries its poster, so it is plain that a tap plays something. */
+  .thumb {
+    grid-column: 2 / -1;
+    margin-top: 12px;
+    border: 1px solid var(--band-rule);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .thumb img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  /* Margins, not padding: padding inside the clamped box would show a sliver of the third line. */
+  .row-body {
+    margin: 0 0 24px calc(3.2ch + 18px);
+    color: var(--band-body);
+    max-width: 70ch;
+  }
+  .row-body p {
+    margin: 0 0 0.8em;
+    font-size: 1.02rem;
+    line-height: 1.55;
+  }
+  .row-body p:last-child {
+    margin-bottom: 0;
+  }
+  /* With JS the index shows a two-line excerpt; the theatre has the full text. Without JS, all of it shows here. */
+  :global(.js) .row-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  :global(.js) .row-body p {
+    display: inline;
+  }
+  :global(.js) .row-body p + p::before {
+    content: " ";
+  }
+  .row-open:focus-visible {
+    outline-offset: 6px;
+  }
+  .peek-col {
+    display: none;
+  }
+
+  @media (min-width: 960px) {
+    :global(.js) .index-grid {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: clamp(40px, 5vw, 80px);
+      align-items: start;
+    }
+    .thumb {
+      display: none;
+    }
+    /* The preview needs JS; without it the column stays empty and the index has the full text. */
+    :global(.js) .peek-col {
+      display: block;
+      position: sticky;
+      top: calc(var(--nav-h) + 32px);
+    }
+  }
+  /* The index move: the row under the pointer (or keyboard focus) turns italic and steps in; the others fall back. */
+  @media (hover: hover) and (pointer: fine) {
+    .index:has(.row-open:hover, .row-open:focus-visible) .row-title {
+      color: var(--band-muted);
+    }
+    .row-open:is(:hover, :focus-visible) .row-title {
+      color: var(--band-text);
+      font-style: italic;
+      transform: translateX(14px);
+    }
+    .row-open:is(:hover, :focus-visible) .cue {
+      color: var(--band-green);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .row-title {
+      transition: color 200ms linear;
+    }
+    .row-open:is(:hover, :focus-visible) .row-title {
+      transform: none;
+    }
+  }
+
+  /* Crop marks: four corner ticks around a frame, as on a print proof. Used by the peek frame and the theatre. */
+  .cm {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 0 solid var(--band-muted);
+    pointer-events: none;
+  }
+  .cm.tl {
+    top: -9px;
+    left: -9px;
+    border-width: 1px 0 0 1px;
+  }
+  .cm.tr {
+    top: -9px;
+    right: -9px;
+    border-width: 1px 1px 0 0;
+  }
+  .cm.bl {
+    bottom: -9px;
+    left: -9px;
+    border-width: 0 0 1px 1px;
+  }
+  .cm.br {
+    bottom: -9px;
+    right: -9px;
+    border-width: 0 1px 1px 0;
+  }
+  .peek {
+    position: relative;
+  }
+  .peek-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--band-2);
+    overflow: hidden;
+  }
+  .peek-media img,
+  .peek-media video {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .play-badge {
-    position: absolute;
-    left: 12px;
-    bottom: 12px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(18, 20, 23, 0.86);
-    color: var(--band-text);
-    font: 600 0.8rem/1 var(--mono);
+  .peek-media img:not([src]) {
+    visibility: hidden;
   }
-  .inline-media :global(video) {
-    width: 100%;
-    margin-top: 18px;
-    border-radius: 10px;
-    aspect-ratio: 16 / 9;
-    background: #000;
+  .peek-media video {
+    opacity: 0;
+    transition: opacity 300ms var(--ease);
+  }
+  .peek.is-playing .peek-media video {
+    opacity: 1;
+  }
+  /* Below the frame, outside its crop marks. */
+  .peek-cap {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    margin: 22px 0 0;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--band-muted);
+  }
+  .peek-cap [data-peek-num] {
+    color: var(--band-green);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .peek-media img {
+      transition: opacity 240ms var(--ease);
+    }
+    .peek.is-swapping .peek-media img {
+      opacity: 0.35;
+    }
   }
 
-  @media (min-width: 960px) {
-    .study-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-      gap: 56px;
-      align-items: start;
-    }
-    .stage-col {
-      display: block;
-      order: 2;
-      position: sticky;
-      top: 88px;
-    }
-    .chapters {
-      order: 1;
-      gap: 0;
-    }
-    /* A rail beside the chapters: the active one lights green, so the reader sees which text the stage is showing. */
-    .chapter {
-      min-height: 32vh;
-      padding: 4vh 0 4vh 22px;
-      border-left: 2px solid var(--band-rule);
-      transition: border-color 240ms var(--ease);
-    }
-    .chapter.active {
-      border-left-color: var(--band-green);
-    }
-    .chapter:not(.active) h3,
-    .chapter:not(.active) p:not(.eyebrow) {
-      color: var(--band-muted);
-      transition: color 300ms var(--ease);
-    }
-    .chapter:first-child {
-      padding-top: 4px;
-    }
-    .inline-media {
-      display: none;
-    }
-  }
-  /* The stage is sticky inside the grid, so it lets go when the chapter column ends. The last chapter must be long
-     enough that the stage stays pinned while that chapter is read (its top moving from 55vh up to 30vh); --stage-h is
-     the stage column's height, set by the script. Without this, the last clip slid up under the header. */
-  @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
-    .chapter:last-child {
-      min-height: max(32vh, calc(var(--stage-h, 520px) + 88px - 30vh));
-    }
-  }
-  @media (min-width: 960px) and (prefers-reduced-motion: reduce) {
-    .stage-col {
-      position: static;
-    }
-    .chapter {
-      min-height: 0;
-      padding-block: 0 48px;
-    }
-  }
-  .stage {
+  /* Theatre */
+  .theatre {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
     margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--band-text);
+    overflow: hidden;
   }
-  .stage-meta {
+  .theatre::backdrop {
+    background: transparent;
+  }
+  .t-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "bar" "frame" "text" "controls";
+    gap: 16px;
+    height: 100%;
+    padding: 14px var(--gutter) 16px;
+  }
+  .t-bar {
+    grid-area: bar;
     display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 10px;
-    font-size: 0.85rem;
-    min-width: 0;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--band-rule);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--band-muted);
   }
-  .stage-count {
-    flex: none;
-    color: var(--band-green);
-    font-weight: 600;
-    font-size: 0.8rem;
-  }
-  .stage-title {
+  .t-study {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--band-text);
-    font-weight: 500;
   }
-  /* The arrow keys work from any stage control; the hint is only for keyboards and mice. */
-  .stage-kbd {
-    display: none;
-    flex: none;
-    color: var(--band-muted);
-    font-size: 0.75rem;
+  .t-count {
+    color: var(--band-green);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .stage-kbd {
-      display: inline;
-    }
-  }
-  .frame {
-    position: relative;
-    border-radius: 10px;
-    overflow: hidden;
+  .t-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
     border: 1px solid var(--band-rule);
-    background: #000;
-    aspect-ratio: 16 / 9;
+    border-radius: 50%;
+    background: none;
+    color: var(--band-text);
+    cursor: pointer;
   }
-  .frame video {
+  .t-close:hover {
+    border-color: var(--band-text);
+  }
+  .t-frame {
+    grid-area: frame;
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    transform-origin: 0 0;
+  }
+  .t-frame video {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    cursor: pointer;
   }
-  /* How far through the clip: a 3px bar on the frame's bottom edge. */
   .vid-progress {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 3px;
-    background: rgba(247, 245, 240, 0.14);
-    pointer-events: none;
+    height: 2px;
+    background: rgba(247, 245, 240, 0.12);
   }
   .vid-progress i {
     display: block;
     height: 100%;
     background: var(--band-green);
-    transform-origin: left center;
     transform: scaleX(0);
+    transform-origin: 0 50%;
   }
-  .controls {
+  .t-text {
+    grid-area: text;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .t-text h3 {
+    margin-bottom: 14px;
+    font: 400 clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem) / 1.1 var(--serif);
+    letter-spacing: -0.02em;
+  }
+  .t-body p {
+    color: var(--band-body);
+    font-size: 1.04rem;
+    line-height: 1.6;
+  }
+  .provenance {
+    margin: 18px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--band-rule);
+    font-size: 0.82rem;
+    font-style: italic;
+    color: var(--band-muted);
+  }
+  .t-controls {
+    grid-area: controls;
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-top: 14px;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--band-rule);
   }
-  /* Chapter buttons and playback toggles as joined, segmented groups. */
-  .chapter-buttons,
-  .toggles {
-    display: inline-flex;
+  .t-dots {
+    display: flex;
     list-style: none;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--band-rule);
-    border-radius: 8px;
-    background: var(--band-2);
-    overflow: hidden;
   }
-  .chapter-buttons li + li button,
-  .toggles .ctl + .ctl {
-    border-left: 1px solid var(--band-rule);
+  .t-gap {
+    flex: 1;
   }
-  .chapter-buttons button,
+  .t-dots button,
   .ctl {
-    min-width: 44px;
-    min-height: 40px;
-    padding: 0 12px;
-    border: 0;
-    background: transparent;
+    min-width: 40px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--band-rule);
+    background: none;
     color: var(--band-muted);
-    font: 600 0.82rem/1 var(--mono);
+    font: 500 0.74rem/1 var(--mono);
+    letter-spacing: 0.04em;
     cursor: pointer;
-    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+    transition:
+      color 160ms var(--ease),
+      background 160ms var(--ease),
+      border-color 160ms var(--ease);
   }
-  .chapter-buttons button:hover,
+  .t-dots li + li button {
+    margin-left: -1px;
+  }
+  .t-dots button:hover,
   .ctl:hover {
-    background: var(--band-3);
     color: var(--band-text);
+    border-color: var(--band-muted);
   }
-  .chapter-buttons button[aria-current="true"] {
+  .t-dots button[aria-current="true"] {
+    position: relative;
+    z-index: 1;
+    border-color: var(--band-green);
     background: var(--band-green);
     color: var(--band);
   }
   .ctl[aria-pressed="true"] {
-    background: var(--band-3);
     color: var(--band-green);
+    border-color: var(--band-green);
   }
-  /* The focus ring would be clipped by the group's rounded overflow; draw it inside. */
-  .chapter-buttons button:focus-visible,
-  .ctl:focus-visible {
-    outline-offset: -3px;
+  .ctl:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
-  .provenance {
-    margin-top: 12px;
-    font: 400 0.8rem/1.5 var(--mono);
+  .t-kbd {
+    display: none;
+    margin-left: 8px;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--band-muted);
   }
-
+  @media (hover: hover) and (pointer: fine) {
+    .t-kbd {
+      display: inline;
+    }
+  }
+  @media (min-width: 960px) {
+    .t-shell {
+      grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas: "bar bar" "frame text" "controls controls";
+      column-gap: clamp(24px, 3vw, 48px);
+      padding: 18px clamp(24px, 3vw, 48px) 20px;
+    }
+    /* The frame fits the space between bar and controls at 16:9, whichever side binds. */
+    .t-frame {
+      width: min(100%, (100dvh - 190px) * 16 / 9);
+    }
+    .t-text {
+      align-self: center;
+      max-height: 100%;
+    }
+  }
+  /* Content fades in after the frame has grown (theatre.ts sets is-settled). */
+  @media (prefers-reduced-motion: no-preference) {
+    .t-bar,
+    .t-text,
+    .t-controls {
+      transition: opacity 320ms var(--ease);
+    }
+    .theatre:not(.is-settled) :is(.t-bar, .t-text, .t-controls) {
+      opacity: 0;
+    }
+  }
+  :global(html.theatre-open) {
+    overflow: hidden;
+  }
+  .t-bg {
+    position: absolute;
+    inset: 0;
+    background: var(--band);
+  }
+  .t-shell {
+    position: relative;
+  }
+  .peek-cap {
+    gap: 16px;
+  }
+  .peek-cap [data-peek-num] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .peek-cap [data-peek-hint] {
+    flex: none;
+  }
   .proof {
     padding-top: clamp(48px, 6vw, 72px);
   }
@@ -488,208 +739,6 @@ const headingId = `${study.id}-title`;
 </style>
 
 <script>
-  type Stage = {
-    root: HTMLElement;
-    video: HTMLVideoElement;
-    chapters: HTMLElement[];
-    buttons: HTMLButtonElement[];
-    play: HTMLButtonElement;
-    cc: HTMLButtonElement;
-    progress: HTMLElement | null;
-    count: HTMLElement | null;
-    title: HTMLElement | null;
-    active: number;
-    userPaused: boolean;
-    captions: boolean;
-    loaded: number;
-  };
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const desktop = matchMedia("(min-width: 960px)");
-  const AV1 = 'video/webm; codecs="av01.0.08M.10"';
-
-  const sourcesFor = (base: string, wide: boolean) => {
-    const s1 = document.createElement("source");
-    s1.src = `${base}-${wide ? 1080 : 720}.webm`;
-    s1.type = AV1;
-    const s2 = document.createElement("source");
-    s2.src = `${base}-720.mp4`;
-    s2.type = "video/mp4";
-    return [s1, s2];
-  };
-
-  const setCaptions = (v: HTMLVideoElement, on: boolean) => {
-    for (const t of Array.from(v.textTracks)) t.mode = on ? "showing" : "hidden";
-  };
-
-  for (const root of document.querySelectorAll<HTMLElement>(".study")) {
-    const stageEl = root.querySelector<HTMLElement>("[data-stage]")!;
-    const s: Stage = {
-      root,
-      video: stageEl.querySelector("video")!,
-      chapters: Array.from(root.querySelectorAll<HTMLElement>(".chapter")),
-      buttons: Array.from(stageEl.querySelectorAll<HTMLButtonElement>("[data-goto]")),
-      play: stageEl.querySelector("[data-play]")!,
-      cc: stageEl.querySelector("[data-cc]")!,
-      progress: stageEl.querySelector("[data-progress]"),
-      count: stageEl.querySelector("[data-stage-count]"),
-      title: stageEl.querySelector("[data-stage-title]"),
-      active: 0,
-      userPaused: false,
-      captions: false,
-      loaded: -1,
-    };
-
-    const syncPlay = () => {
-      const playing = !s.video.paused;
-      s.play.textContent = playing ? "Pause" : "Play";
-      s.play.setAttribute("aria-pressed", String(playing));
-    };
-    s.video.addEventListener("play", syncPlay);
-    s.video.addEventListener("pause", syncPlay);
-
-    // Progress bar. timeupdate fires about four times a second; rAF while playing keeps the bar smooth.
-    let progressFrame = 0;
-    const drawProgress = () => {
-      progressFrame = 0;
-      if (!s.progress) return;
-      const d = s.video.duration;
-      s.progress.style.transform = `scaleX(${d ? Math.min(1, s.video.currentTime / d).toFixed(4) : 0})`;
-      if (!s.video.paused) progressFrame = requestAnimationFrame(drawProgress);
-    };
-    s.video.addEventListener("play", () => (progressFrame ||= requestAnimationFrame(drawProgress)));
-    s.video.addEventListener("timeupdate", () => (progressFrame ||= requestAnimationFrame(drawProgress)));
-
-    const pad = (n: number) => String(n).padStart(2, "0");
-
-    const load = (i: number, autoplay: boolean) => {
-      s.active = i;
-      if (s.count) s.count.textContent = `${pad(i + 1)} / ${pad(s.chapters.length)}`;
-      if (s.title) s.title.textContent = s.chapters[i].dataset.title ?? "";
-      s.buttons.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
-      s.chapters.forEach((c, j) => c.classList.toggle("active", j === i));
-      if (s.loaded !== i) {
-        const ch = s.chapters[i];
-        const base = ch.dataset.base!;
-        const wide = s.video.clientWidth * devicePixelRatio > 1000;
-        s.video.pause();
-        if (s.progress) s.progress.style.transform = "scaleX(0)";
-        s.video.querySelectorAll("source").forEach((n) => n.remove());
-        s.video.prepend(...sourcesFor(base, wide));
-        s.video.poster = `${base}-poster.webp`;
-        s.video.setAttribute("aria-label", ch.dataset.alt ?? "");
-        const track = s.video.querySelector("track")!;
-        track.src = `${base}.vtt`;
-        s.video.load();
-        s.loaded = i;
-        // Skip a fade-in from black on first play, so the stage never shows an empty frame.
-        const start = Number(ch.dataset.start ?? 0);
-        s.video.addEventListener(
-          "loadedmetadata",
-          () => {
-            setCaptions(s.video, s.captions);
-            if (start > 0 && s.video.currentTime < start) s.video.currentTime = start;
-          },
-          { once: true },
-        );
-      }
-      if (autoplay) s.video.play().catch(() => {});
-    };
-
-    const canAuto = () => !reduced.matches && !s.userPaused;
-
-    const goTo = (i: number, focusButton = false) => {
-      i = Math.max(0, Math.min(s.chapters.length - 1, i));
-      s.userPaused = false;
-      load(i, true);
-      if (focusButton) s.buttons[i].focus({ preventScroll: true });
-      // Put the chapter's top just above the active band (45-55% of the viewport), not its centre: centring a long
-      // last chapter scrolled the sticky stage out of view.
-      const top = s.chapters[i].getBoundingClientRect().top + scrollY - innerHeight * 0.42;
-      window.scrollTo({ top, behavior: reduced.matches ? "auto" : "smooth" });
-    };
-    s.buttons.forEach((b, i) => b.addEventListener("click", () => goTo(i)));
-    // Left and right arrows step chapters from any control on the stage (focus follows to the chapter button).
-    stageEl.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      e.preventDefault();
-      const next = s.active + (e.key === "ArrowRight" ? 1 : -1);
-      if (next >= 0 && next < s.chapters.length) goTo(next, true);
-    });
-    s.play.addEventListener("click", () => {
-      if (s.loaded < 0) load(s.active, false);
-      if (s.video.paused) {
-        s.userPaused = false;
-        s.video.play().catch(() => {});
-      } else {
-        s.userPaused = true;
-        s.video.pause();
-      }
-    });
-    s.cc.addEventListener("click", () => {
-      s.captions = !s.captions;
-      s.cc.setAttribute("aria-pressed", String(s.captions));
-      setCaptions(s.video, s.captions);
-    });
-
-    // Desktop: the chapter in the middle of the viewport drives the sticky stage.
-    const chapterIO = new IntersectionObserver(
-      (entries) => {
-        if (!desktop.matches) return;
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          const i = Number((e.target as HTMLElement).dataset.chapter);
-          if (i !== s.active || s.loaded < 0) load(i, canAuto());
-        }
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    s.chapters.forEach((c) => chapterIO.observe(c));
-
-    // The first poster is fetched only when the desktop stage is about to be seen.
-    new IntersectionObserver(
-      (entries, obs) => {
-        if (entries.some((e) => e.isIntersecting) && desktop.matches) {
-          if (!s.video.poster && s.video.dataset.poster) s.video.poster = s.video.dataset.poster;
-          obs.disconnect();
-        }
-      },
-      { rootMargin: "600px 0px" },
-    ).observe(stageEl);
-
-    // The last chapter's min-height depends on the stage's height (see the CSS).
-    const stageCol = stageEl.parentElement!;
-    new ResizeObserver(() => root.style.setProperty("--stage-h", `${stageCol.offsetHeight}px`)).observe(stageCol);
-
-    // Pause when the stage leaves the viewport, so nothing plays unseen.
-    new IntersectionObserver((entries) => {
-      for (const e of entries) if (!e.isIntersecting && !s.video.paused) s.video.pause();
-    }).observe(stageEl);
-
-    // Mobile: each chapter's poster swaps for a player on tap; nothing loads until then.
-    for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-inline]")) {
-      btn.addEventListener("click", () => {
-        const ch = s.chapters[Number(btn.dataset.inline)];
-        const base = ch.dataset.base!;
-        const v = document.createElement("video");
-        v.controls = true;
-        v.muted = true;
-        v.playsInline = true;
-        v.loop = true;
-        v.poster = `${base}-poster.webp`;
-        v.setAttribute("aria-label", ch.dataset.alt ?? "");
-        v.append(...sourcesFor(base, false));
-        const t = document.createElement("track");
-        t.kind = "captions";
-        t.srclang = "en";
-        t.label = "English";
-        t.src = `${base}.vtt`;
-        v.append(t);
-        const start = Number(ch.dataset.start ?? 0);
-        if (start > 0) v.addEventListener("loadedmetadata", () => (v.currentTime = start), { once: true });
-        btn.replaceWith(v);
-        v.play().catch(() => {});
-      });
-    }
-  }
+  import { initStudies } from "../lib/theatre";
+  initStudies();
 </script>

@@ -1113,3 +1113,75 @@ declines the second. `design/v2` and `rebuild/v2` are left as they were.
 LCP 0.6 s. Mobile CLS is 0.017, from the hero chips while web fonts swap in. `rebuild/v2` measures the identical
 0.017 on the same element (7a recorded CLS 0, so it came in with a later rebuild change), so it predates this revision;
 it is left for a separate fix.
+### Revision 8: an audited notebook, with a chapter index and a theatre (2026-12-05, branch `redesign/v4`)
+
+**Why.** A creative pass on the redesign/v3 engine, with the same content, facts and evidence rules. It takes cues
+from Awwwards-nominated portfolios, mainly siman.li, without copying them. What carried over is the *grammar*: an
+editorial serif with a mono "machine" voice, a project index whose rows step in and turn italic, a preview in a
+crop-mark frame, media that grows into a full view, a hero artwork that belongs to its owner, and a live status
+line. siman.li's own type (EB Garamond, Cutive Mono), its palette, its heritage drawing and its curtain transition
+were not used. Branch `redesign/v4` was cut from `redesign/v3` at `6d8705a`; no other branch was touched.
+
+**Two type families** (by request: three looked templated). Newsreader roman and italic (`wght` files) sets
+everything that is read: body, headings, index titles. JetBrains Mono is everything machine-like: nav, eyebrows,
+labels, buttons, figures, file:line, the status strip and the player controls. Inter is removed (package, CSS and OG
+card). Italic is the human voice: "*and I prove it.*" in the headline, and the hovered index row. Headings are set
+larger and lighter (400) than in 7g.
+- **Metric-matched fallbacks** (`tokens.css`): `@font-face` aliases over local Georgia, Times New Roman and Consolas
+  with `size-adjust` measured in Chrome against the web fonts (roman 96.1%, italic 89.1% over Georgia; mono 109.1%
+  over Consolas). The fallback text wraps where the real font will, so the swap does not move the page. Without
+  them, the larger serif headline made mobile CLS 0.202. With them it is 0.001, lower than 7g's 0.017.
+
+**Hero.**
+- The headline's last clause is in green italic, followed by a mono caret that blinks six times and then rests
+  (static under reduced motion).
+- **Ink ridgelines** (`Landscape.astro`) under the hero. They are three lines drawn from real data: the control
+  totals of every OSCAR II in-year release in the finance model (31 releases, 2019-03 to 2026-09), by budget. DEL is
+  in front and in green, then AME, then non-budget. Each line has its own scale, with no axis and no numbers, so the
+  picture claims nothing a reader could take for a figure. The caption says what it is and links to the CSV at the
+  pinned commit. `scripts/landscape.mjs` writes `src/content/landscape.json` from
+  `data/audit/inyear_file_control_totals.csv` at the commit pinned for `fin`, and `check-facts` fails if the JSON's
+  SHA no longer matches facts.json or, where the clone exists, if its values no longer match the CSV. The lines draw
+  themselves once, in CSS (`stroke-dashoffset` on `pathLength=1`).
+- **Status strip** (`StatusStrip.astro`): London time (live), "Data & BI Analyst", and "Every figure pinned to a
+  source commit · built {date}". It says "pinned", not "checked at build", because CI skips check-facts.
+- The executive-summary screenshot and its lightbox stay in the first screen.
+
+**Chapter index and theatre** (replacing the sticky stage of 7a to 7g).
+- Each case study's dark band is now an index: a mono number, a large serif title, "Watch ▸" and a two-line excerpt.
+  On a fine pointer, hovering or focusing a row turns its title italic and steps it in 14 px, while the other rows
+  fall back to the muted colour (colour, not opacity, so their text keeps its contrast). The row's poster appears in
+  a crop-mark frame beside the index, and after 450 ms of dwell the clip plays there, muted.
+- Opening a row (click, Enter or tap) shows a modal `<dialog>`, the theatre. Its video frame grows out of the preview
+  (desktop), the row's thumbnail (phones) or the row itself, using a FLIP done with the Web Animations API. The text
+  and controls then fade in. If the preview was already playing that chapter, the theatre carries on from the same
+  moment. The theatre holds the video with a progress bar, the chapter's full text, the provenance line,
+  previous/next, chapter numbers, Play and Captions. ←/→ step through chapters. Esc or the close button shrinks the
+  frame back into the current chapter's row (scrolled into view if stepping moved past it), and focus returns to
+  that row's button. The page does not scroll behind the theatre.
+- Phones get the same theatre: each row carries its poster, so a tap visibly opens a clip.
+- Reduced motion: no growing, no fading, no stepping-in, and nothing autoplays (Play starts a clip).
+- Without JS, the index shows every chapter's full text in one column, with no empty preview frame and no "Watch" cue.
+- Logic is in `src/lib/theatre.ts`. Clip sources, the start offset and the progress bar are unchanged from 7a.
+- Removed with the stage: the 7a last-chapter `min-height` and the `--stage-h` ResizeObserver, which existed only
+  for the sticky stage.
+
+**Index voice elsewhere.** Earlier projects are serif index rows with the repo name in mono, and they step in and
+turn italic on hover. The contact list is a ledger line (label, dotted leader, value); below 480 px the leader drops.
+The nav links are mono capitals, tightened below 560 px so the CV button fits a 360 px screen.
+
+**Kept from 7g**: provenance popovers, the gate console, the nav's highlighting, the scroll hairline, the evidence
+trail, the timeline, the How I work grid and the Ask dock (restyled to the two families).
+
+**Measured** (`astro preview`, local Lighthouse): mobile 99 / 100 / 100 / 100, LCP 1.1 s, CLS 0.001; desktop
+100 / 100 / 100 / 100, LCP 0.3 s, CLS 0.001. Playwright at 1440x900, 1280x600, 375 (touch) and under reduced motion:
+- no horizontal overflow;
+- the hover preview plays;
+- the theatre opens at the clicked chapter with focus on Close;
+- → steps to the next chapter;
+- Esc closes and returns focus to the current chapter's row, with the scroll lock released;
+- tap open and close work on a phone;
+- under reduced motion nothing autoplays;
+- no console errors.
+
+check:links reports 0 broken links.
