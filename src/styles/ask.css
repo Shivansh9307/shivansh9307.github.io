@@ -171,7 +171,9 @@ html:has(.ask-dock:modal) {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 2px 0 0;
+  /* Room for the live dot's 3px ring, which overflow: hidden would clip; the dot still lines up with the title. */
+  margin: 2px 0 0 -3px;
+  padding-left: 3px;
   font: 400 0.74rem/1.3 var(--mono);
   color: var(--graphite);
   white-space: nowrap;
@@ -551,10 +553,12 @@ html:has(.ask-dock:modal) {
     display: none;
   }
 }
-.ask-dock .turnstile:empty {
+/* Turnstile runs invisibly (interaction-only); the box takes space only while Cloudflare asks for a click. */
+.ask-dock .turnstile {
   display: none;
 }
-.ask-dock .turnstile {
+.ask-dock .turnstile.shown {
+  display: block;
   margin-top: 8px;
 }
 .ask-foot .meta {

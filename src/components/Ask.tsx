@@ -188,6 +188,8 @@ export default function Ask({ endpoint, sitekey, answers, topic, topicTitles, op
   const [offline, setOffline] = useState(!live);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [showUsage, setShowUsage] = useState(false);
+  // Turnstile runs unseen; its box shows only while Cloudflare wants a click.
+  const [challenge, setChallenge] = useState(false);
   const token = useRef<string>("");
   const widget = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string>("");
@@ -248,7 +250,13 @@ export default function Ask({ endpoint, sitekey, answers, topic, topicTitles, op
       widgetId.current = window.turnstile.render(widget.current, {
         sitekey,
         size: "flexible",
-        callback: (t: string) => (token.current = t),
+        appearance: "interaction-only",
+        "before-interactive-callback": () => setChallenge(true),
+        "after-interactive-callback": () => setChallenge(false),
+        callback: (t: string) => {
+          token.current = t;
+          setChallenge(false);
+        },
       });
     };
     if (window.turnstile) return mount();
@@ -520,7 +528,7 @@ export default function Ask({ endpoint, sitekey, answers, topic, topicTitles, op
                 </svg>
               </button>
             </div>
-            <div ref={widget} class="turnstile" />
+            <div ref={widget} class={`turnstile${challenge ? " shown" : ""}`} />
             <p class="meta">
               <span>AI-generated with Google Gemini. Don't enter personal information.</span>
               <span class="count mono">
