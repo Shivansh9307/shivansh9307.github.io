@@ -144,8 +144,9 @@ changing `status.json`, the CV or a repo SHA: `npm run ai:index`, then `npx wran
   08e5ed8, via `reports.mjs`); its caption says "IBCS-informed" as plain text (no link, by request), backed by the
   `fin.ibcs` fact.
 - Hover previews (`.peek-card` in `global.css`, fine pointers at ≥960px): Earlier projects (`src/assets/archive/`) and
-  the Contact LinkedIn/GitHub links (`src/assets/contact/`, captured from the live profiles; LinkedIn cropped to the
-  public top card). On touch screens they sit under their links and unroll once when half on screen (`motion.ts`). Re-capture if a profile changes. The Atlas graphic is owner-supplied and its counts are not in
+  the Contact links (`src/assets/contact/`): LinkedIn and GitHub captured from the live profiles (LinkedIn: a
+  Claude in Chrome screenshot of the signed-in profile at 1280px with the edit buttons hidden, cropped 68,76 793×420 to the
+  top card, no "Open to" items), and Email showing the owner-supplied Gmail picture `gmail-preview.jpg`. On touch screens they sit under their links and unroll once when half on screen (`motion.ts`). Re-capture if a profile changes. The Atlas graphic is owner-supplied and its counts are not in
   `facts.json`, so don't repeat them in text.
 - Analytics: GoatCounter in `src/layouts/Base.astro`. `count.js` does not count on localhost by design.
 - `dist/` is wiped on every build; never leave hand-placed files there. Source assets go in `src/assets/` or `public/`.

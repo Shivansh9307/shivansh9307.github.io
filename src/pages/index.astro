@@ -22,6 +22,7 @@ import atlasPage from "../assets/archive/atlas-overview.jpg";
 import ragPage from "../assets/archive/rag-chat-answer.png";
 import githubProfile from "../assets/contact/github-profile.png";
 import linkedinProfile from "../assets/contact/linkedin-profile.png";
+import gmailPreview from "../assets/contact/gmail-preview.jpg";
 
 const ENDPOINT = import.meta.env.PUBLIC_ASK_ENDPOINT ?? "";
 const SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
@@ -60,8 +61,10 @@ const ARCHIVE = [
   { name: "Atlas Analytics", repo: "atlas-analytics", preview: { src: atlasPage, alt: "Atlas Analytics pipeline overview graphic" }, line: "Multi-agent analytics in which a deterministic Python engine, never an LLM, produces every number, with a provenance ledger and a gated pipeline." },
   { name: "RAG document chat", repo: "rag-Chatbot-llm", preview: { src: ragPage, alt: "The RAG chatbot answering a question about an uploaded document" }, line: "Chat with your own documents, with answers cited to file and page: FastAPI, ChromaDB, OpenAI and a Next.js front end." },
 ];
-// Contact links with a hover preview of each profile page (revision 10), captured from the live pages.
-const PROFILES = [
+// Contact links, each with a hover preview: the LinkedIn and GitHub pages captured from the live profiles (revision 10),
+// and the owner's own picture of a new Gmail message for the email address.
+const CONTACTS = [
+  { label: "Email", href: "mailto:shivansh369.chauhan@gmail.com", text: "shivansh369.chauhan@gmail.com", img: gmailPreview, alt: "A new Gmail message addressed to Shivansh" },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/chauhan-shivansh", text: "linkedin.com/in/chauhan-shivansh", img: linkedinProfile, alt: "Shivansh Chauhan's LinkedIn profile" },
   { label: "GitHub", href: "https://github.com/Shivansh9307", text: "github.com/Shivansh9307", img: githubProfile, alt: "Shivansh Chauhan's GitHub profile" },
 ];
@@ -347,11 +350,10 @@ const TYPED = [...HEADLINE.slice(TYPED_FROM).join(" ")];
           </p>
         </div>
         <ul class="contact-list reveal">
-          <li><span class="cl-label mono">Email</span><span class="leader" aria-hidden="true"></span><a href="mailto:shivansh369.chauhan@gmail.com">shivansh369.chauhan@gmail.com</a></li>
           {
-            PROFILES.map((p) => (
+            CONTACTS.map((p) => (
               <li>
-                <span class="cl-label mono">{p.label}</span><span class="leader" aria-hidden="true"></span><a href={p.href} rel="noopener">{p.text}</a>
+                <span class="cl-label mono">{p.label}</span><span class="leader" aria-hidden="true"></span><a href={p.href} rel={p.href.startsWith("mailto:") ? undefined : "noopener"}>{p.text}</a>
                 <span class="peek-card cl-peek" aria-hidden="true">
                   <span class="scroll-in">
                     <Image src={p.img} widths={[320, 600]} sizes="300px" alt={p.alt} loading="lazy" />
