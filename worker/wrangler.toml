@@ -40,4 +40,4 @@ simple = { limit = 10, period = 60 }
 # Create with `wrangler kv namespace create USAGE` and paste the id.
 [[kv_namespaces]]
 binding = "USAGE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "31b2ef036963471abfd8f6a3bc048999"
