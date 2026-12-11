@@ -553,12 +553,15 @@ html:has(.ask-dock:modal) {
     display: none;
   }
 }
-/* Turnstile runs invisibly (interaction-only); the box takes space only while Cloudflare asks for a click. */
+/* Turnstile runs invisibly (interaction-only); the box takes space only while Cloudflare asks for a click. Collapsed,
+   not display: none, so its iframe always runs (some mobile browsers hold back a challenge in a hidden element). */
 .ask-dock .turnstile {
-  display: none;
+  height: 0;
+  overflow: hidden;
 }
 .ask-dock .turnstile.shown {
-  display: block;
+  height: auto;
+  overflow: visible;
   margin-top: 8px;
 }
 .ask-foot .meta {

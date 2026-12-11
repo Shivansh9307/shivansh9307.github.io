@@ -243,29 +243,61 @@ export default function Ask({ endpoint, sitekey, answers, topic, topicTitles, op
     target?.scrollIntoView({ block: busy ? "nearest" : "start", behavior: "smooth" });
   }, [turns.length, busy]);
 
+  // The human check (Cloudflare Turnstile) starts when the panel opens, not when the textarea is focused: on a phone
+  // most questions are a tapped suggestion, which never focuses the textarea. ask() waits for the token.
+  const waiters = useRef<((t: string) => void)[]>([]);
+  const asking = useRef(false); // Cloudflare is showing its checkbox
+  const scriptAdded = useRef(false);
   const ensureTurnstile = () => {
     if (!sitekey || widgetId.current || !widget.current) return;
     const mount = () => {
-      if (!window.turnstile || !widget.current) return;
+      if (!window.turnstile || !widget.current || widgetId.current) return;
       widgetId.current = window.turnstile.render(widget.current, {
         sitekey,
         size: "flexible",
         appearance: "interaction-only",
-        "before-interactive-callback": () => setChallenge(true),
-        "after-interactive-callback": () => setChallenge(false),
+        "before-interactive-callback": () => {
+          asking.current = true;
+          setChallenge(true);
+        },
+        "after-interactive-callback": () => {
+          asking.current = false;
+          setChallenge(false);
+        },
         callback: (t: string) => {
           token.current = t;
           setChallenge(false);
+          waiters.current.splice(0).forEach((r) => r(t));
+        },
+        // Turnstile refreshes an expired token itself; returning true from the error callback lets it retry quietly.
+        "expired-callback": () => (token.current = ""),
+        "error-callback": () => {
+          token.current = "";
+          return true;
         },
       });
     };
     if (window.turnstile) return mount();
+    if (scriptAdded.current) return;
+    scriptAdded.current = true;
     const s = document.createElement("script");
     s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     s.async = true;
     s.onload = mount;
     document.head.append(s);
   };
+  /**
+   * The current token, or the next one (a reset after each answer issues a fresh one). Gives up with "" after 15s, so
+   * the Worker's own message shows, but never while the visitor is looking at Cloudflare's checkbox.
+   */
+  const getToken = () =>
+    token.current || !sitekey
+      ? Promise.resolve(token.current)
+      : new Promise<string>((res) => {
+          waiters.current.push(res);
+          const wait = () => (asking.current ? setTimeout(wait, 15000) : res(token.current));
+          setTimeout(wait, 15000);
+        });
 
   const add = (t: Turn) => {
     setTurns((all) => [...all, t]);
@@ -290,10 +322,12 @@ export default function Ask({ endpoint, sitekey, answers, topic, topicTitles, op
     if (input.current) input.current.style.height = "";
     try {
       const history = turns.filter((t) => t.status === "ok").slice(-(MAX_TURNS - 1)).map((t) => ({ q: t.q, a: t.a }));
+      ensureTurnstile();
+      const t = await getToken();
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history, token: token.current }),
+        body: JSON.stringify({ question, history, token: t }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         answer?: string;
@@ -325,6 +359,9 @@ export default function Ask({ endpoint, sitekey, answers, topic, topicTitles, op
 
   const used = asked >= MAX_TURNS * 2;
   const isLive = live && !offline;
+  useEffect(() => {
+    if (open && isLive) ensureTurnstile();
+  }, [open, isLive]);
 
   // Starters: the current project's first, and none that this conversation has already asked.
   const done = new Set(turns.map((t) => t.q));
