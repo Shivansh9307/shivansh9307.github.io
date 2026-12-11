@@ -25,8 +25,8 @@ GEMINI_LIMITS = '{"gemini-3.5-flash-lite":{"rpd":500,"rpm":0}}'
 DEFAULT_MODEL = "lite"
 ANTHROPIC_MODEL = "claude-sonnet-5-5"
 ALLOWED_ORIGINS = "https://shivansh9307.github.io"
-DAILY_LIMIT = "20"                        # all visitors together; keep below the provider's free daily quota
-PER_IP_DAILY = "15"
+DAILY_LIMIT = "240"                       # all visitors together; 240 x up to 2 Google calls = 480, under the 500 rpd
+PER_IP_DAILY = "20"                       # each visitor (salted IP hash)
 MONTHLY_USD_CAP = "5"                     # hard cap, Anthropic only (Gemini free tier costs nothing)
 
 # 10 questions a minute per (hashed) IP.
