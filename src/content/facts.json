@@ -2,7 +2,7 @@
   "repos": {
     "fin": {
       "slug": "Shivansh9307/uk-group-finance-reporting",
-      "sha": "59e789d739f160f6ae9d97e771d306d03d5cdd66",
+      "sha": "08e5ed8b9daf3e710caeef812c76d5a6dbceb4ea",
       "local": "../../uk_finance_reporting_bi",
       "env": "FIN_REPO"
     },
@@ -146,11 +146,18 @@
       "line": 3
     },
     "fin.figures": {
-      "value": "190",
-      "needle": "The 190 figures I read off the screenshots",
+      "value": "199",
+      "needle": "The 199 figures I read off the screenshots",
       "repo": "fin",
       "path": "README.md",
       "line": 61
+    },
+    "fin.ibcs": {
+      "value": "IBCS-informed",
+      "needle": "adapt the IBCS Standards",
+      "repo": "fin",
+      "path": "README.md",
+      "line": 147
     },
     "fin.ledger": {
       "value": "997",
@@ -268,6 +275,71 @@
       "value": "executive summary",
       "repo": "fin",
       "path": "screenshots/01_executive_summary.png"
+    },
+    "fin.shot_02": {
+      "value": "pnl statement",
+      "repo": "fin",
+      "path": "screenshots/02_pnl_statement.png"
+    },
+    "fin.shot_03": {
+      "value": "variance",
+      "repo": "fin",
+      "path": "screenshots/03_variance.png"
+    },
+    "fin.shot_04": {
+      "value": "restatements",
+      "repo": "fin",
+      "path": "screenshots/04_restatements.png"
+    },
+    "fin.shot_05": {
+      "value": "data controls",
+      "repo": "fin",
+      "path": "screenshots/05_data_controls.png"
+    },
+    "fin.shot_06": {
+      "value": "department detail",
+      "repo": "fin",
+      "path": "screenshots/06_department_detail.png"
+    },
+    "fin.shot_07": {
+      "value": "group detail",
+      "repo": "fin",
+      "path": "screenshots/07_group_detail.png"
+    },
+    "fin.shot_08": {
+      "value": "nhs balance sheet",
+      "repo": "fin",
+      "path": "screenshots/08_nhs_balance_sheet.png"
+    },
+    "fin.shot_09": {
+      "value": "nhs cash flow",
+      "repo": "fin",
+      "path": "screenshots/09_nhs_cash_flow.png"
+    },
+    "fin.shot_10": {
+      "value": "nhs elimination control",
+      "repo": "fin",
+      "path": "screenshots/10_nhs_elimination_control.png"
+    },
+    "fin.shot_11": {
+      "value": "pay bridge",
+      "repo": "fin",
+      "path": "screenshots/11_pay_bridge.png"
+    },
+    "fin.shot_12": {
+      "value": "forecast accuracy",
+      "repo": "fin",
+      "path": "screenshots/12_forecast_accuracy.png"
+    },
+    "fin.shot_13": {
+      "value": "allocation and whatif",
+      "repo": "fin",
+      "path": "screenshots/13_allocation_and_whatif.png"
+    },
+    "fin.shot_14": {
+      "value": "excel pivot",
+      "repo": "fin",
+      "path": "screenshots/14_excel_pivot.png"
     },
     "agt.pass": {
       "value": "PASS",
@@ -497,6 +569,48 @@
       "repo": "cv",
       "path": "src/content/cv.json",
       "line": 64
+    },
+    "cv.hcl_breaches": {
+      "value": "15%",
+      "needle": "Cut repeat SLA breaches 15% quarter on quarter",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 40
+    },
+    "cv.hcl_incidents": {
+      "value": "18%",
+      "needle": "reduced repeat incidents 18% against baseline",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 40
+    },
+    "cv.hcl_effort": {
+      "value": "30%",
+      "needle": "cutting manual reporting effort 30%",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 38
+    },
+    "cv.hdfc_turnaround": {
+      "value": "45%",
+      "needle": "cutting report turnaround 45%",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 51
+    },
+    "cv.hdfc_accuracy": {
+      "value": "99.8%",
+      "needle": "maintaining 99.8% reporting accuracy",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 52
+    },
+    "cv.smallcase_requests": {
+      "value": "40%",
+      "needle": "cutting ad hoc data requests 40%",
+      "repo": "cv",
+      "path": "src/content/cv.json",
+      "line": 65
     },
     "cv.hcl_sla": {
       "value": "8 points",

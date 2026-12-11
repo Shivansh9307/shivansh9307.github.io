@@ -1,0 +1,412 @@
+---
+// The finance report, page by page (revision 9): every committed page capture as an index, after the finance case
+// study. On a fine pointer at ≥960px, hovering a row shows the page in a scroll frame with its caption (it unrolls the
+// first time it is seen; clicking it opens that page); opening a row unrolls the page in a full-screen viewer
+// (src/lib/gallery.ts, with the handscroll of src/lib/scroll.ts, revision 11) with ←/→ through the pages. Each row is a link to the image at the pinned commit, so without JS it still opens the page.
+// Images are the repo files copied by scripts/reports.mjs; check-facts verifies each one exists at that commit.
+import { getImage, Picture } from "astro:assets";
+import { REPORT_PAGES } from "../content/reports";
+import { source } from "../lib/facts";
+
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/reports/*.png", { eager: true });
+const pages = await Promise.all(
+  REPORT_PAGES.map(async (p) => {
+    const src = files[`../assets/reports/${p.file}.png`].default;
+    const peek = await getImage({ src, width: 960, format: "webp" });
+    const full = await getImage({ src, width: src.width, format: "webp" });
+    return { ...p, src, peek: peek.src, full: full.src, href: source(p.fact).href, path: `screenshots/${p.file}.png` };
+  }),
+);
+const pad = (n: number) => String(n).padStart(2, "0");
+const sha = source("fin.shot_exec").href.match(/blob\/(\w{7})/)?.[1] ?? "";
+---
+
+<section id="reports" class="section reports" aria-labelledby="reports-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Case study 01 · the report</p>
+      <h2 id="reports-title">Every page, <em>as built</em></h2>
+      <p>
+        The report's page captures as they are committed in the repo, in the report's own order, then the Excel PivotTable
+        read from the same model. Hover for a look; open a page to read it at full size.
+      </p>
+    </div>
+    <div class="rg-grid" data-gallery>
+      <ol class="rg-index">
+        {
+          pages.map((p, i) => (
+            <li
+              class="rg-row"
+              data-peek={p.peek}
+              data-full={p.full}
+              data-w={p.src.width}
+              data-h={p.src.height}
+              data-title={p.title}
+              data-caption={p.caption}
+              data-href={p.href}
+              data-path={p.path}
+            >
+              <a class="rg-open" href={p.href} rel="noopener" data-open={i}>
+                <span class="num mono" aria-hidden="true">{pad(i + 1)}</span>
+                <span class="rg-title">{p.title}</span>
+                <span class="rg-path mono" aria-hidden="true">{p.path.replace("screenshots/", "")}</span>
+                <span class="thumb" aria-hidden="true">
+                  <Picture src={p.src} formats={["avif", "webp"]} widths={[480, 760]} sizes="calc(100vw - 80px)" alt="" loading="lazy" />
+                </span>
+              </a>
+              <p class="rg-cap">{p.caption}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="rg-peek-col" aria-hidden="true">
+        <div class="rg-peek scroll" data-rg-peek>
+          <div class="scroll-in rg-peek-media"><img data-rg-peek-img alt="" width="2034" height="1144" decoding="async" /></div>
+          <i class="rod rod-l"></i><i class="rod rod-r"></i>
+        </div>
+        <p class="rg-peek-title" data-rg-peek-title></p>
+        <p class="rg-peek-cap" data-rg-peek-cap></p>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="report-viewer" class="viewer band" aria-label="UK Group Finance Reporting: report pages" data-viewer data-sha={sha}>
+    <div class="t-bg" aria-hidden="true"></div>
+    <div class="v-shell">
+      <header class="v-bar mono">
+        <span class="v-study">UK Group Finance Reporting · report page</span>
+        <span class="v-count" data-v-count>01 / {pad(pages.length)}</span>
+        <button type="button" class="v-close" data-v-close aria-label="Close the viewer">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+      </header>
+      <div class="v-stage">
+        <div class="v-frame scroll" data-v-frame>
+          <div class="scroll-in v-media"><img data-v-img alt="" /></div>
+          <i class="rod rod-l"></i><i class="rod rod-r"></i>
+        </div>
+      </div>
+      <footer class="v-foot">
+        <div class="v-text" aria-live="polite">
+          <h3 data-v-title></h3>
+          <p data-v-cap></p>
+          <a class="mono v-src" data-v-src href={pages[0].href} rel="noopener">{pages[0].path} @ {sha} ↗</a>
+        </div>
+        <div class="v-ctl">
+          <button type="button" class="ctl" data-v-prev aria-label="Previous page">←</button>
+          <button type="button" class="ctl" data-v-next aria-label="Next page">→</button>
+          <span class="v-kbd mono" aria-hidden="true">← → page · Esc close</span>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import { initGallery } from "../lib/gallery";
+  initGallery();
+</script>
+
+<style>
+  .reports {
+    background: var(--paper);
+  }
+  .rg-grid {
+    display: grid;
+    gap: 40px;
+  }
+  .rg-index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .rg-row {
+    border-bottom: 1px solid var(--rule);
+  }
+  .rg-open {
+    display: grid;
+    grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 18px;
+    padding: 16px 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .num {
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--green);
+  }
+  .rg-title {
+    font: 400 clamp(1.35rem, 1.05rem + 1vw, 1.8rem) / 1.15 var(--serif);
+    letter-spacing: -0.015em;
+    transition:
+      transform 380ms var(--ease),
+      color 200ms var(--ease);
+  }
+  .rg-path {
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: var(--graphite);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 26ch;
+  }
+  .thumb {
+    grid-column: 2 / -1;
+    margin-top: 10px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .thumb :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .rg-cap {
+    margin: -6px 0 16px calc(3.2ch + 18px);
+    max-width: 62ch;
+    font-size: 0.98rem;
+    color: var(--graphite);
+  }
+  .rg-peek-col {
+    display: none;
+  }
+  @media (max-width: 559px) {
+    .rg-path {
+      display: none;
+    }
+  }
+  @media (min-width: 960px) {
+    :global(.js) .rg-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: clamp(40px, 5vw, 72px);
+      align-items: start;
+    }
+    .thumb {
+      display: none;
+    }
+    /* With JS on a desktop the caption lives in the preview panel, so the index stays a scannable list. */
+    :global(.js) .rg-cap {
+      display: none;
+    }
+    :global(.js) .rg-peek-col {
+      display: block;
+      position: sticky;
+      top: calc(var(--nav-h) + 40px);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rg-index:has(.rg-open:hover, .rg-open:focus-visible) .rg-title {
+      color: var(--graphite);
+    }
+    .rg-open:is(:hover, :focus-visible) .rg-title {
+      color: var(--green);
+      font-style: italic;
+      transform: translateX(12px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rg-open:is(:hover, :focus-visible) .rg-title {
+      transform: none;
+    }
+  }
+  .rg-peek {
+    position: relative;
+  }
+  .rg-peek-media {
+    aspect-ratio: 2034 / 1144;
+    background: #fff;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+  .rg-peek-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 200ms var(--ease);
+  }
+  .rg-peek-media img:not([src]) {
+    visibility: hidden;
+  }
+  .rg-peek.is-swapping img {
+    opacity: 0.4;
+  }
+  .rg-peek-title {
+    margin: 22px 0 4px;
+    font: italic 400 1.35rem/1.2 var(--serif);
+  }
+  .rg-peek-cap {
+    margin: 0;
+    max-width: 58ch;
+    color: var(--graphite);
+    font-size: 1rem;
+  }
+
+  /* Viewer */
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--band-text);
+    overflow: hidden;
+  }
+  .viewer::backdrop {
+    background: transparent;
+  }
+  .t-bg {
+    position: absolute;
+    inset: 0;
+    background: var(--band);
+  }
+  /* minmax(0, 1fr): without it the 2034px image sets the column's minimum width, the dialog outgrows a phone and the
+     page zooms out. */
+  .v-shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    height: 100%;
+    padding: 14px var(--gutter) 16px;
+  }
+  .v-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--band-rule);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--band-muted);
+  }
+  .v-study {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .v-count {
+    color: var(--band-green);
+  }
+  .v-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--band-rule);
+    border-radius: 50%;
+    background: none;
+    color: var(--band-text);
+    cursor: pointer;
+  }
+  .v-close:hover {
+    border-color: var(--band-text);
+  }
+  .v-stage {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+  }
+  /* Sized by gallery.ts to the page's aspect ratio within the stage, so the image is never letterboxed. */
+  .v-frame {
+    position: relative;
+    width: 100%;
+    max-height: 100%;
+  }
+  .v-media {
+    height: 100%;
+    background: #fff;
+  }
+  .v-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .v-foot {
+    display: grid;
+    gap: 12px 32px;
+    padding-top: 12px;
+    border-top: 1px solid var(--band-rule);
+  }
+  .v-text h3 {
+    margin: 0 0 4px;
+    font: 400 1.4rem/1.2 var(--serif);
+  }
+  .v-text p {
+    margin: 0 0 6px;
+    max-width: 80ch;
+    color: var(--band-body);
+    font-size: 0.98rem;
+  }
+  .v-src {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+  .v-ctl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctl {
+    min-width: 44px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--band-rule);
+    background: none;
+    color: var(--band-muted);
+    font: 500 0.8rem/1 var(--mono);
+    cursor: pointer;
+  }
+  .ctl:hover {
+    color: var(--band-text);
+    border-color: var(--band-muted);
+  }
+  .ctl:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .v-kbd {
+    display: none;
+    margin-left: 8px;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--band-muted);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .v-kbd {
+      display: inline;
+    }
+  }
+  @media (min-width: 960px) {
+    .v-shell {
+      padding: 18px clamp(24px, 3vw, 48px) 20px;
+    }
+    .v-foot {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .v-bar,
+    .v-foot {
+      transition: opacity 300ms var(--ease);
+    }
+    .viewer:not(.is-settled) :is(.v-bar, .v-foot) {
+      opacity: 0;
+    }
+  }
+</style>

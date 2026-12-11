@@ -62,7 +62,8 @@ const popId = `prov-${factId.replace(/[^a-z0-9]/gi, "-")}${Astro.props.uid ? `-$
     text-decoration-color: var(--accent);
   }
 
-  /* --prov-x is set by motion.ts so the popover stays inside the viewport (and adds no horizontal scroll while hidden). */
+  /* --prov-x is set by motion.ts when the popover opens, so it stays inside the viewport. Closed, it is display: none
+     (revision 9), so it adds no scroll width and needs no measuring at load; the fade-in uses @starting-style. */
   .prov-pop {
     position: absolute;
     left: var(--prov-x, 0px);
@@ -83,22 +84,25 @@ const popId = `prov-${factId.replace(/[^a-z0-9]/gi, "-")}${Astro.props.uid ? `-$
     text-align: left;
     white-space: normal;
     opacity: 0;
-    visibility: hidden;
+    display: none;
     transform: translateY(4px);
     pointer-events: none;
-    transition: opacity 160ms var(--ease), transform 180ms var(--ease), visibility 160ms;
+    transition:
+      opacity 160ms var(--ease),
+      transform 180ms var(--ease),
+      display 160ms allow-discrete;
   }
   .prov.is-open .prov-pop,
   .prov:focus-within .prov-pop {
     opacity: 1;
-    visibility: visible;
+    display: grid;
     transform: none;
     pointer-events: auto;
   }
   @media (hover: hover) and (pointer: fine) {
     .prov:hover .prov-pop {
       opacity: 1;
-      visibility: visible;
+      display: grid;
       transform: none;
       pointer-events: auto;
     }
@@ -106,8 +110,14 @@ const popId = `prov-${factId.replace(/[^a-z0-9]/gi, "-")}${Astro.props.uid ? `-$
   /* Esc closes even while focus stays on the trigger. */
   .prov.is-dismissed .prov-pop {
     opacity: 0;
-    visibility: hidden;
+    display: none;
     pointer-events: none;
+  }
+  @starting-style {
+    .prov .prov-pop {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .prov-pop {

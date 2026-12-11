@@ -1,20 +1,39 @@
 /**
  * Case-study chapter clips (revision 8): the index's hover preview and the full-screen theatre.
  *
- *   Peek    On a fine pointer at ≥960px, hovering (or focusing) an index row shows that chapter's poster in the crop-mark
- *           frame; after a short dwell the clip starts there, muted. Nothing is fetched until the index nears the viewport.
- *   Theatre Opening a row shows a modal <dialog> whose video frame grows out of the preview, the row's thumbnail (phones)
- *           or the row itself (FLIP with the Web Animations API), then the text and controls fade in. ←/→ step, Esc or the
- *           close button shrinks it back into the current chapter's row and returns focus there.
- *   Reduced motion: no growing, no fades, no autoplay (Play starts a clip).
+ *   Peek    On a fine pointer at ≥960px, hovering (or focusing) an index row shows that chapter's poster in the scroll
+ *           frame, which unrolls the first time it is seen (revision 11); after a short dwell the clip starts there,
+ *           muted. Clicking the frame opens the chapter it shows. Nothing is fetched until the index nears the viewport.
+ *   Theatre Opening a row shows a modal <dialog> whose video frame unrolls as a handscroll (scroll.ts), then the text
+ *           and controls fade in. ←/→ step; Esc or the close button fades it out mid-roll (0.3s) and returns focus to the row.
+ *   Autoplay (revision 10, as v3 did): when the index comes into view, chapter 1 plays muted in the preview frame
+ *           (≥960px) or in its own thumbnail (phones), with a progress bar; it pauses off screen and resumes on return.
+ *           Hovering another row still switches the preview to that chapter.
+ *   Reduced motion or Save-Data: no unrolling, no fades, no autoplay (Play starts a clip).
  *
  * Clip sources, the start offset (skips a fade-in from black) and the progress bar are as in revision 7.
  */
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+import { reduced, rollUpAndClose, unroll, unrollOnce } from "./scroll";
+
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 const AV1 = 'video/webm; codecs="av01.0.08M.10"';
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const pad = (n: number) => String(n).padStart(2, "0");
+// Clips start themselves only with motion allowed and no Save-Data request.
+const mayAutoplay = () => !reduced.matches && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** Draws a video's position into a bar's scaleX: rAF while playing (smooth), timeupdate otherwise; reset on a new clip. */
+const trackProgress = (video: HTMLVideoElement, bar: HTMLElement) => {
+  let id = 0;
+  const draw = () => {
+    id = 0;
+    const d = video.duration;
+    bar.style.transform = `scaleX(${d ? Math.min(1, video.currentTime / d).toFixed(4) : 0})`;
+    if (!video.paused) id = requestAnimationFrame(draw);
+  };
+  video.addEventListener("play", () => (id ||= requestAnimationFrame(draw)));
+  video.addEventListener("timeupdate", () => (id ||= requestAnimationFrame(draw)));
+  video.addEventListener("emptied", () => (bar.style.transform = "scaleX(0)"));
+};
 
 const sourcesFor = (base: string, wide: boolean) => {
   const s1 = document.createElement("source");
@@ -49,12 +68,6 @@ const loadClip = (v: HTMLVideoElement, row: HTMLElement, wide: boolean, onMeta?:
   v.load();
 };
 
-const visible = (el: Element | null): el is HTMLElement => {
-  if (!el) return false;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
-};
-
 function initStudy(root: HTMLElement) {
   const rows = Array.from(root.querySelectorAll<HTMLElement>(".row"));
   const openers = rows.map((r) => r.querySelector<HTMLButtonElement>("[data-open]")!);
@@ -64,13 +77,17 @@ function initStudy(root: HTMLElement) {
 
   // ---- Peek ----------------------------------------------------------------------------------------------------------
   const peek = root.querySelector<HTMLElement>("[data-peek]")!;
+  const peekScroll = peek.querySelector<HTMLElement>("[data-peek-scroll]")!;
   const peekMedia = peek.querySelector<HTMLElement>(".peek-media")!;
   const peekImg = peek.querySelector<HTMLImageElement>("[data-peek-img]")!;
   const peekVid = peek.querySelector<HTMLVideoElement>("[data-peek-video]")!;
   const peekNum = peek.querySelector<HTMLElement>("[data-peek-num]")!;
+  const peekHint = peek.querySelector<HTMLElement>("[data-peek-hint]")!;
+  trackProgress(peekVid, peek.querySelector<HTMLElement>("[data-peek-progress]")!);
   const peekOn = () => getComputedStyle(peek.parentElement!).display !== "none";
   let peekAt = -1;
   let dwell = 0;
+  let peekSeen = false; // the preview frame is at least half on screen
 
   const stopPeekVideo = () => {
     clearTimeout(dwell);
@@ -90,9 +107,23 @@ function initStudy(root: HTMLElement) {
   };
   const playPeek = (i: number) => {
     if (reduced.matches || dialog.open) return;
+    // Already on this chapter (autoplay, then a hover on the same row): carry on rather than restart.
+    if (peekVid.dataset.chapter === String(i) && peekVid.currentSrc) {
+      peek.classList.add("is-playing");
+      peekVid.play().catch(() => {});
+      return;
+    }
+    peekVid.dataset.chapter = String(i);
     loadClip(peekVid, rows[i], false);
     peekVid.addEventListener("playing", () => peekAt === i && peek.classList.add("is-playing"), { once: true });
     peekVid.play().catch(() => {});
+  };
+  /** Autoplay: chapter 1 the first time, else whichever chapter the preview shows. */
+  const autoPeek = () => {
+    if (!peekSeen || !peekOn() || !mayAutoplay() || dialog.open) return;
+    if (peekAt < 0) setPeek(0);
+    peekHint.textContent = "Playing · hover to switch";
+    playPeek(peekAt);
   };
 
   openers.forEach((b, i) => {
@@ -104,7 +135,8 @@ function initStudy(root: HTMLElement) {
     });
     b.addEventListener("focus", () => peekOn() && setPeek(i));
   });
-  grid.addEventListener("pointerleave", stopPeekVideo);
+  // Without autoplay, leaving the index stops a hover preview; with it, the clip keeps playing.
+  grid.addEventListener("pointerleave", () => !mayAutoplay() && stopPeekVideo());
 
   // The first poster loads only when the index is about to be seen; the preview pauses when it scrolls away.
   new IntersectionObserver(
@@ -116,7 +148,56 @@ function initStudy(root: HTMLElement) {
     },
     { rootMargin: "500px 0px" },
   ).observe(grid);
-  new IntersectionObserver((entries) => entries.forEach((e) => !e.isIntersecting && stopPeekVideo())).observe(peek);
+  new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        peekSeen = e.isIntersecting;
+        if (peekSeen) unrollOnce(peekScroll);
+        if (peekSeen) autoPeek();
+        else {
+          clearTimeout(dwell);
+          if (!peekVid.paused) peekVid.pause();
+        }
+      }),
+    { threshold: 0.5 },
+  ).observe(peek);
+
+  // ---- Phones: chapter 1 plays in its own thumbnail -----------------------------------------------------------------
+  // Built only when first needed, so there is no extra markup or request without JS, with reduced motion or at ≥960px.
+  const thumb0 = rows[0].querySelector<HTMLElement>(".thumb");
+  let thumbVid: HTMLVideoElement | null = null;
+  let thumbSeen = false;
+  const playThumb = () => {
+    if (!thumb0 || !thumbSeen || peekOn() || !mayAutoplay() || dialog.open) return;
+    if (!thumbVid) {
+      thumbVid = document.createElement("video");
+      thumbVid.className = "thumb-vid";
+      thumbVid.muted = true;
+      thumbVid.playsInline = true;
+      thumbVid.loop = true;
+      thumbVid.preload = "none";
+      thumbVid.setAttribute("aria-hidden", "true");
+      const bar = document.createElement("span");
+      bar.className = "vid-progress thumb-progress";
+      const fill = document.createElement("i");
+      bar.append(fill);
+      thumb0.append(thumbVid, bar);
+      trackProgress(thumbVid, fill);
+      thumbVid.addEventListener("playing", () => thumb0.classList.add("is-playing"), { once: true });
+      loadClip(thumbVid, rows[0], false);
+    }
+    thumbVid.play().catch(() => {});
+  };
+  if (thumb0)
+    new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          thumbSeen = e.isIntersecting;
+          if (thumbSeen) playThumb();
+          else if (thumbVid && !thumbVid.paused) thumbVid.pause();
+        }),
+      { threshold: 0.5 },
+    ).observe(thumb0);
 
   // ---- Theatre -------------------------------------------------------------------------------------------------------
   const q = <T extends Element>(sel: string) => dialog.querySelector<T>(sel)!;
@@ -146,16 +227,7 @@ function initStudy(root: HTMLElement) {
   video.addEventListener("play", syncPlay);
   video.addEventListener("pause", syncPlay);
 
-  // timeupdate fires about four times a second; rAF while playing keeps the bar smooth.
-  let frameId = 0;
-  const drawProgress = () => {
-    frameId = 0;
-    const d = video.duration;
-    progress.style.transform = `scaleX(${d ? Math.min(1, video.currentTime / d).toFixed(4) : 0})`;
-    if (!video.paused) frameId = requestAnimationFrame(drawProgress);
-  };
-  video.addEventListener("play", () => (frameId ||= requestAnimationFrame(drawProgress)));
-  video.addEventListener("timeupdate", () => (frameId ||= requestAnimationFrame(drawProgress)));
+  trackProgress(video, progress);
 
   const show = (i: number, autoplay: boolean, at = 0) => {
     active = i;
@@ -180,34 +252,20 @@ function initStudy(root: HTMLElement) {
     show(i, !reduced.matches);
   };
 
-  /** Where the frame grows from and shrinks back to: the preview, else the row's thumbnail, else the row. */
-  const originRect = (i: number) => {
-    if (peekOn() && visible(peekMedia)) return peekMedia.getBoundingClientRect();
-    const thumb = rows[i].querySelector(".thumb");
-    if (visible(thumb)) return thumb.getBoundingClientRect();
-    return openers[i].getBoundingClientRect();
-  };
-  const fromTo = (o: DOMRect) => {
-    const t = frame.getBoundingClientRect();
-    return `translate(${o.left - t.left}px, ${o.top - t.top}px) scale(${o.width / t.width}, ${o.height / t.height})`;
-  };
-
   const open = async (i: number) => {
     if (busy || dialog.open) return;
     busy = true;
-    // If the preview is already playing this chapter, the theatre carries on from the same moment.
-    const at = peekAt === i && !peekVid.paused ? peekVid.currentTime : 0;
+    // If the preview (or, on a phone, chapter 1's thumbnail) is already playing this chapter, the theatre carries on
+    // from the same moment.
+    const at =
+      peekAt === i && !peekVid.paused ? peekVid.currentTime : i === 0 && thumbVid && !thumbVid.paused ? thumbVid.currentTime : 0;
     stopPeekVideo();
-    const o = originRect(i);
+    thumbVid?.pause();
     document.documentElement.classList.add("theatre-open");
     dialog.classList.remove("is-settled");
     dialog.showModal();
     show(i, !reduced.matches, at);
-    if (!reduced.matches) {
-      const opts = { duration: 640, easing: EASE };
-      bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
-      await frame.animate([{ transform: fromTo(o) }, { transform: "none" }], opts).finished.catch(() => {});
-    }
+    await unroll(frame, bg);
     dialog.classList.add("is-settled");
     q<HTMLButtonElement>("[data-t-close]").focus({ preventScroll: true });
     busy = false;
@@ -217,28 +275,21 @@ function initStudy(root: HTMLElement) {
     if (busy || !dialog.open) return;
     busy = true;
     video.pause();
-    const row = rows[active];
-    if (!reduced.matches) {
-      // Land on the chapter now showing: its row (scrolled into view if stepping moved past it) and its poster.
-      if (peekOn()) setPeek(active);
-      else if (!visible(row.querySelector(".thumb"))) row.scrollIntoView({ block: "center", behavior: "instant" });
-      dialog.classList.remove("is-settled");
-      const o = originRect(active);
-      const opts = { duration: 520, easing: EASE, fill: "forwards" as const };
-      bg.animate([{ opacity: 1 }, { opacity: 0 }], { ...opts, duration: 420 });
-      const a = frame.animate([{ transform: "none" }, { transform: fromTo(o) }], opts);
-      await a.finished.catch(() => {});
-      dialog.close();
-      dialog.getAnimations({ subtree: true }).forEach((x) => x.cancel());
-    } else {
-      dialog.close();
-    }
+    // The preview lands on the chapter now showing. The page itself doesn't scroll under the closing dialog.
+    if (peekOn()) setPeek(active);
+    dialog.classList.remove("is-settled");
+    await rollUpAndClose(dialog, frame, bg);
     document.documentElement.classList.remove("theatre-open");
     openers[active].focus({ preventScroll: true });
     busy = false;
+    // Back on the page: the preview (or the phone thumbnail) picks up again if it is on screen.
+    autoPeek();
+    playThumb();
   };
 
   openers.forEach((b, i) => b.addEventListener("click", () => open(i)));
+  // The preview frame opens the chapter it is showing (mouse only: keyboard users open rows, and the column is aria-hidden).
+  peekMedia.addEventListener("click", () => peekAt >= 0 && open(peekAt));
   q<HTMLButtonElement>("[data-t-close]").addEventListener("click", close);
   // Esc: animate out instead of the dialog's instant close.
   dialog.addEventListener("cancel", (e) => {

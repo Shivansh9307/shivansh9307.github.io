@@ -1,0 +1,159 @@
+---
+// Delivered for employers (revision 9, after main's ClientWork band; revision 10 moved it after the evidence trail as a
+// closed disclosure). Outcomes from the paid analytics roles on the CV. Every
+// figure is a `cv` fact (checked against src/content/cv.json, which check-facts keeps equal to master.json) with a
+// provenance popover. Company, role and dates come from cv.json. No count-ups, no bars: the figures have different
+// units (percentage changes, points, an accuracy level), so a shared axis would mislead.
+import cv from "../content/cv.json";
+import ProvenanceLink from "./ProvenanceLink.astro";
+
+type Outcome = { fact: string; label: string; uid?: string };
+// `context` is used only where cv.json has no `sub` line for the role, and carries no figures.
+const ROLES: { company: string; context?: string; outcomes: Outcome[] }[] = [
+  {
+    company: "HCLTech",
+    outcomes: [
+      { fact: "cv.hcl_sla", label: "SLA compliance gain", uid: "delivered" },
+      { fact: "cv.hcl_breaches", label: "fewer repeat SLA breaches, quarter on quarter" },
+      { fact: "cv.hcl_incidents", label: "fewer repeat incidents against baseline" },
+      { fact: "cv.hcl_effort", label: "less manual reporting effort, from an automated monthly pack" },
+    ],
+  },
+  {
+    company: "HDFC Life",
+    context: "MIS reporting and reconciliation for regional managers.",
+    outcomes: [
+      { fact: "cv.hdfc_turnaround", label: "faster report turnaround" },
+      { fact: "cv.hdfc_accuracy", label: "reporting accuracy maintained across premium and commission reconciliations" },
+    ],
+  },
+  {
+    company: "smallcase",
+    outcomes: [
+      { fact: "cv.smallcase_conversion", label: "lift in onboarding conversion, from funnel and cohort analysis", uid: "delivered" },
+      { fact: "cv.smallcase_requests", label: "fewer ad hoc data requests, after launching self-serve dashboards" },
+    ],
+  },
+];
+const roles = ROLES.map((r) => {
+  const job = cv.experience.find((e) => e.company === r.company);
+  if (!job) throw new Error(`Delivered: ${r.company} is not in cv.json`);
+  return { ...r, context: job.sub || r.context, title: job.title, dates: job.dates };
+});
+const outcomeCount = roles.reduce((n, r) => n + r.outcomes.length, 0);
+---
+
+<!-- A closed disclosure after the evidence trail (revision 10): one ruled row until a click opens it. -->
+<section id="delivered" class="section delivered" aria-labelledby="delivered-title">
+  <div class="wrap reveal">
+    <details class="fold">
+      <summary>
+        <span id="delivered-title"><span class="fold-title">Delivered for employers</span>: outcomes from paid roles, as on my CV</span>
+        <span class="fold-count mono">{roles.length} roles · {outcomeCount} outcomes</span>
+      </summary>
+      <p class="muted intro">Alongside the two projects above: what my reporting and analysis changed for the teams I worked for. Each figure opens to the CV line it comes from.</p>
+      <ol class="ledger">
+        {
+          roles.map((r) => (
+            <li class="role">
+              <div class="role-head">
+                <h3>{r.company}</h3>
+                <p class="mono role-meta">{r.title} · {r.dates}</p>
+                {r.context && <p class="role-context">{r.context}</p>}
+              </div>
+              <ul class="outcomes">
+                {r.outcomes.map((o) => (
+                  <li>
+                    <b class="mono fig"><ProvenanceLink factId={o.fact} label={o.label} uid={o.uid} /></b>
+                    <span class="lbl">{o.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ol>
+    </details>
+  </div>
+</section>
+
+<style>
+  /* Directly under the evidence trail, the two rows read as one ruled list. */
+  .delivered {
+    padding-block: 0 clamp(36px, 5vw, 56px);
+    border-top: 0;
+  }
+  .delivered .fold > summary {
+    border-top: 0;
+  }
+  .intro {
+    max-width: 70ch;
+    margin: 0 0 20px;
+  }
+  .ledger {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .role {
+    display: grid;
+    gap: 16px 48px;
+    padding-block: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+  @media (min-width: 860px) {
+    .role {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+  }
+  .role-head h3 {
+    font: 400 clamp(1.7rem, 1.3rem + 1.2vw, 2.3rem) / 1.1 var(--serif);
+    letter-spacing: -0.02em;
+  }
+  .role-meta {
+    margin: 8px 0 10px;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .role-context {
+    margin: 0;
+    max-width: 44ch;
+    color: var(--graphite);
+  }
+  /* One figure column per role, as wide as its widest figure ("8 points", "99.8%"): each row is a subgrid of it. */
+  .outcomes {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .outcomes li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px dotted var(--rule-strong);
+  }
+  .outcomes li:first-child {
+    border-top: 0;
+    padding-top: 2px;
+  }
+  .fig {
+    font-size: clamp(1.15rem, 1rem + 0.6vw, 1.35rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .lbl {
+    color: var(--ink);
+    font-size: 1.02rem;
+    line-height: 1.4;
+  }
+</style>

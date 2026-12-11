@@ -77,6 +77,15 @@
   --text-compact: 0.8125rem;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The handscroll unroll (revision 11), as measured on siman.li. */
+  --unroll-ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --unroll-dur: 800ms;
+  /* The hanging scroll (revision 12): siman.li's About-photo curve, at 1.2s instead of its 1.8s. */
+  --hang-ease: cubic-bezier(0.55, 0, 0.2, 1);
+  --hang-dur: 1200ms;
+  /* The close (revision 13, run from scroll.ts as FADE_MS / BG_MS): the picture fades in 0.3s, the backdrop in 0.48s. */
+  --close-dur: 300ms;
+  --close-bg-dur: 480ms;
   --wrap: 1180px;
   --gutter: clamp(20px, 4vw, 40px);
   --nav-h: 64px;

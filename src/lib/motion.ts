@@ -11,7 +11,7 @@
 /** Nav link id -> the page sections it stands for. Sections not listed (how, skills, archive) light no link. */
 const GROUP_IDS: Record<string, string[]> = {
   experience: ["experience"],
-  work: ["work", "finance", "agent", "evidence"],
+  work: ["work", "finance", "reports", "agent", "evidence", "delivered"],
   contact: ["contact"],
 };
 
@@ -97,20 +97,28 @@ export function initMotion() {
   const provs = Array.from(document.querySelectorAll<HTMLElement>("[data-prov]"));
   if (!provs.length) return;
 
-  // Shift each popover so it sits inside the viewport with a 16px margin. Hidden popovers still count towards the
-  // page's scroll width, so this runs for all of them up front and on resize, not only on open.
-  const place = (node: HTMLElement) => {
+  // Shift each popover so it sits inside the viewport with a 16px margin, when it opens. Closed popovers are
+  // display: none (revision 9), so they add nothing to the page's scroll width and none is measured at load: measuring
+  // all of them up front forced full-page layouts that were most of the start-up blocking time on a throttled phone.
+  const measure = (node: HTMLElement) => {
     const pop = node.querySelector<HTMLElement>("[data-prov-pop]");
-    if (!pop) return;
+    if (!pop || !pop.offsetWidth) return null; // closed: nothing to place
     const left = node.getBoundingClientRect().left;
     const want = Math.min(Math.max(left, 16), innerWidth - 16 - pop.offsetWidth);
-    node.style.setProperty("--prov-x", `${Math.round(Math.max(16, want) - left)}px`);
+    return `${Math.round(Math.max(16, want) - left)}px`;
   };
-  const placeAll = () => provs.forEach(place);
-  document.fonts?.ready.then(placeAll);
-  placeAll();
+  const place = (node: HTMLElement) => {
+    const x = measure(node);
+    if (x) node.style.setProperty("--prov-x", x);
+  };
+  // On resize, only an open popover needs moving (all reads, then all writes).
+  const placeOpen = () => {
+    const open = provs.filter((n) => n.querySelector<HTMLElement>("[data-prov-pop]")?.offsetWidth);
+    const xs = open.map(measure);
+    open.forEach((n, i) => xs[i] && n.style.setProperty("--prov-x", xs[i]!));
+  };
   let resizeFrame = 0;
-  addEventListener("resize", () => (resizeFrame ||= requestAnimationFrame(() => ((resizeFrame = 0), placeAll()))));
+  addEventListener("resize", () => (resizeFrame ||= requestAnimationFrame(() => ((resizeFrame = 0), placeOpen()))));
 
   const setOpen = (node: HTMLElement, open: boolean) => {
     node.classList.toggle("is-open", open);
@@ -126,8 +134,8 @@ export function initMotion() {
     btn.addEventListener("click", () => {
       const open = !node.classList.contains("is-open");
       closeAll(node);
+      setOpen(node, open); // open first: a closed popover has no width to measure
       place(node);
-      setOpen(node, open);
     });
     // Hover and keyboard focus open it through CSS; a fresh visit clears an earlier dismissal.
     node.addEventListener("pointerenter", () => {

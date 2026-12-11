@@ -1185,3 +1185,169 @@ trail, the timeline, the How I work grid and the Ask dock (restyled to the two f
 - no console errors.
 
 check:links reports 0 broken links.
+
+### Revision 9: the best of every branch (2026-12-05, branch `redesign/v5`)
+
+**Why.** A review of every pushed branch, from the point of view of a head of data who also leads front end and
+design:
+
+| Branch | Score | Notes |
+|---|---|---|
+| `main` | 6.5 | The most Power BI evidence on screen, and a client-work band, but older projects and gimmicky motion |
+| `rebuild/v2` | 7.5 | Rigorous, but reads like documentation |
+| `design/v2` | 6.5 | |
+| `redesign/v3` | 8.5 | Safest |
+| `redesign/v4` | 8.5 | Best craft |
+
+v4 was the pick. It still lacked two things a BI hiring manager asks for first, "show me the report" and "what did you
+deliver for an employer", and it had two weak spots. This revision is v4 plus those, cut from `redesign/v4` at
+`003279b`. No other branch was touched.
+
+**Added.**
+- **Report gallery** (`ReportGallery.astro`, `src/lib/gallery.ts`), after the finance case study. It shows all 14
+  committed captures of the finance report (`screenshots/01..14` at the pinned commit) in the report's own page order:
+  the 13 report pages, then the Excel PivotTable.
+  - The index uses the same voice as the chapter index. On a fine pointer at ≥960px, hovering a row shows the page,
+    its title and caption in a crop-mark panel.
+  - Opening a row grows the page into a full-screen viewer, which shows the preview file at once, then the full-size
+    one. ←/→ step through the pages. Esc shrinks it back and returns focus to the row. The source link reads
+    `screenshots/NN_*.png @ 59e789d`.
+  - Each row is a link to the image on GitHub, so without JS it still opens the page.
+  - Captions are paraphrased from the finance repo's `docs/pages.md` and carry no figures. Page 13's what-if says it is
+    synthetic.
+  - `scripts/reports.mjs` copies the files byte for byte from the pinned commit. Each is an existence-only fact
+    (`fin.shot_*`) that check-facts verifies.
+  - The hero's screenshot now uses the same copied file, which was byte-identical to the old
+    `fin-executive-summary.png`, now removed.
+- **Delivered for employers** (`Delivered.astro`), between the hero and Experience. It lists outcomes from the paid
+  analytics roles (HCLTech for EGA, HDFC Life, smallcase) as a ledger. Each figure is a `cv` fact with a provenance
+  popover; six facts are new (`cv.hcl_breaches`, `cv.hcl_incidents`, `cv.hcl_effort`, `cv.hdfc_turnaround`,
+  `cv.hdfc_accuracy`, `cv.smallcase_requests`). Company, role, dates and context come from cv.json.
+  - There are no bars: the figures mix units (percentage changes, points, an accuracy level).
+  - There are no count-ups.
+  - The unpaid internship is left out.
+- **Earlier projects**: Northstar and Compliance Radar float their first committed Power BI page, as main's gallery
+  showed it, beside the row on hover. Copied from `origin/main` by `scripts/reports.mjs`; main was not changed.
+  Northstar's preview is captioned as on the synthetic estate.
+
+**Fixed from v4.**
+- Chapter rows show each chapter's first paragraph in full. The two-line clamp cut the claim off mid-sentence.
+- The ridgelines are labelled: DEL, AME and non-budget at their right ends, level with the last release, with
+  collisions pushed apart. Calendar years mark the axis under their first release, every other year on a phone. The
+  caption says the shapes compare and the heights do not.
+
+**Shared code.** `src/lib/flip.ts` holds the grow/shrink move. The theatre and the gallery both use it; it was
+extracted from the theatre. Crop marks moved to `global.css` (`.cm`, with `--cm` for the colour).
+
+**Performance work, and one thing tried and dropped.** The extra sections raised mobile Total Blocking Time:
+- **Cause**: `motion.ts` measured every provenance popover at load (16 now), reading layout and then writing a style
+  for each. That interleaving forced a full-page layout per popover.
+- **Fix**: closed popovers are now `display: none`, so they add no scroll width and need no measuring at load. Each is
+  placed only when it opens, after it opens. The fade-in uses `@starting-style` with
+  `transition-behavior: allow-discrete`. Measured afterwards, at 1440 (hover) and 375 (tap), all 16 open fully inside
+  the viewport with no horizontal overflow, and a second tap closes each one.
+- **Tried and dropped**: `content-visibility: auto` on the sections. It cut layout work, but the placeholder heights
+  made the nav's Contact link land thousands of pixels off. Correct navigation matters more than a few points.
+
+**Kept from main and declined.**
+- Kept: the report gallery idea, the client-work band, and the earlier projects' Power BI pages.
+- Declined:
+  - the custom cursor, magnetic buttons, ambient canvas and count-ups;
+  - the React runtime;
+  - Northstar's naive/DiD/truth figures, because that repo has no pinned commit to check them against.
+
+**Measured** (`astro preview`, local Lighthouse):
+- Mobile: 94, 97 and 98 on three runs, then 100 / 100 / 100 (accessibility, best practices, SEO); LCP 1.2 to 1.3 s;
+  CLS ≤0.003.
+- Desktop: 100 / 100 / 100 / 100, LCP 0.4 s.
+
+Playwright at 1440x900, 1280x600, 375 (touch), under reduced motion and without JS:
+- v4's theatre checks all still pass;
+- the gallery peek follows hover;
+- the viewer opens at the clicked page with focus on Close, steps to page 14 with Next disabled there, and Esc returns
+  focus to the row with the scroll lock released;
+- on a phone, the viewer fits the 375px viewport;
+- under reduced motion, nothing animates;
+- without JS, each row links to its file at the pinned commit;
+- the nav links land on their sections at both widths;
+- no console errors.
+
+check-facts verifies 90 facts. check:links reports 0 broken.
+
+## Revision 10: final pass after the side-by-side comparison
+
+After comparing v3, v4 and v5 live, six changes.
+
+1. **Hero dashboard.** `fin` moves from 59e789d to its child 08e5ed8 ("Redesign the executive summary and tidy every
+   page header", on `main`). There `screenshots/01_executive_summary.png` is the IBCS-informed summary, so the hero and
+   all 14 gallery pages are the current captures. The caption calls it an IBCS-informed dashboard and links to the
+   README line where the IBCS standards are adapted (new fact `fin.ibcs`). Of the 48 `fin` facts, only `fin.figures`
+   changed (190 → 199 figures read off the screenshots); it is not rendered. The chapter clips still show the earlier
+   page design: their figures are unchanged, so they stay until the next render.
+2. **Removed** the hero's ridgeline chart and the London / pinned-commit strip, with `Landscape.astro`,
+   `StatusStrip.astro`, `scripts/landscape.mjs`, `landscape.json` and check-facts' landscape check.
+3. **Delivered for employers** moved after the evidence trail, as a second closed disclosure row (`.fold`, shared with
+   the trail), "3 roles · 8 outcomes". Native `<details>`: nothing opens it but a click.
+4. **Earlier projects**: Atlas (owner-supplied overview graphic) and the RAG chat app (answer screen) get hover
+   previews like Northstar and Compliance Radar. The Atlas graphic's own counts are not in `facts.json` and are not
+   repeated in any text.
+5. **Autoplay, as v3 did.** When a case study's index comes into view, chapter 1 plays muted with a progress bar: in
+   the preview frame at ≥960px, in its own thumbnail on phones. It pauses off screen and resumes on return; hovering a
+   row switches chapter; leaving the index no longer stops it; the theatre carries on from the same moment. Off under
+   reduced motion and Save-Data.
+6. **Contact**: hovering LinkedIn or GitHub shows the profile page in the same crop-mark frame (`.peek-card`). GitHub
+   was captured signed out; LinkedIn from the owner's session, cropped to the top card so no owner-only controls show.
+
+check-facts verifies 91 facts.
+
+## Revision 11: the handscroll, after siman.li
+
+1. **Scroll frames.** The crop-mark frames are replaced by siman.li's handscroll, measured in the browser:
+   - a hairline above and below the picture, and a 7px rod on each side that runs 6px past the frame;
+   - each rod has a 1.2px border and 12×6px end caps;
+   - a registered `--u` (0 to 1) clips the picture with `inset(-2px calc((1 - u) * 50%))`, and the rods sit at
+     `(1 - u) * 50% - 7px` from each side;
+   - the reveal takes 0.8s on `cubic-bezier(0.6, 0, 0.2, 1)`, and opacity takes 0.3s.
+
+   The frame is used by the chapter previews, the theatre, the report gallery's preview and viewer, the hero's
+   full-size executive summary, and the Earlier projects and Contact hover cards. The previews in the page unroll the
+   first time they are seen, then cross-fade as you hover. The hover cards unroll on every hover. The three dialogs
+   unroll on open and roll back up on close; the FLIP grow (`flip.ts`) is gone. Under reduced motion the frames are
+   simply open or closed.
+2. **The preview image opens its page.** Clicking the gallery preview opens the viewer at the page it shows. Clicking
+   the chapter preview opens the theatre at the chapter that is playing.
+3. **Caption.** "IBCS-informed" in the hero caption is plain text now, with no repo link. `fin.ibcs` still backs the
+   wording.
+
+check-facts verifies 91 facts.
+
+## Revision 12: siman.li's close, no shake, the photo as a hanging scroll
+
+1. **Quick-fade close.** siman.li closes with the same transition it opens with: opacity over 0.3s and `--u` over
+   0.8s on a slow-start curve. So the scroll is about a third of the way rolled up when it disappears. Every dialog
+   (theatre, report viewer, executive summary, photo) now closes that way, in 300ms instead of about a second. Each
+   open starts again from fully rolled up. Closing no longer scrolls the page back to the chapter or page row.
+2. **No shake.** The dialogs' scroll lock (`overflow: hidden` on `html`) removed Windows Chrome's 15px scrollbar while
+   a dialog was open, then put it back on close, so the page jumped 7.7px sideways each time (measured in the
+   owner's Chrome). `html { scrollbar-gutter: stable }` keeps that space reserved, and the page no longer moves.
+3. **Photo.** The enlarged headshot is now a vertical hanging scroll, after siman.li's About photo. It has a roller
+   above and below; opening drops the bottom roller and reveals the photo from the top, on siman.li's
+   `cubic-bezier(0.55, 0, 0.2, 1)` over 1.2s (siman.li's 1.8s cut down, since a visitor has clicked and is waiting).
+   It closes with the same quick fade. The image starts loading when the headshot is hovered or focused, so the scroll
+   unrolls onto the photo, not an empty frame. The round headshot in the hero is unchanged.
+
+check-facts verifies 91 facts.
+
+## Revision 13: a smoother close, and "I prove it." typed out
+
+- **The close.** Revision 12 faded the whole dialog in 0.3s, and it looked abrupt. Measured frame by frame, siman.li's close is only its small card fading over 0.3s on `ease`; there is no dark backdrop, so the page never changes brightness. Ours faded a full-screen 90% black backdrop in the same 0.3s, so the whole screen went from dark to light at once.
+  - Now the picture, bar and text fade out in 0.3s (siman.li's fade), while the backdrop fades over 0.48s on `cubic-bezier(0.4, 0, 0.2, 1)`. The picture goes first and the dim lifts just behind it.
+  - The whole close takes about 0.5s, and the backdrop never drops more than about 0.1 opacity in a single frame.
+  - This applies to the chapter player, the report viewer, the executive summary and the photo.
+- **The headline.** "I prove it." types itself out, as siman.li's role line does: about 80ms a letter, with an upright "_" caret that blinks every second (`steps(1)`). It starts once "and" has risen (about 0.8s) and finishes at about 1.6s.
+  - The letters are always laid out and only their opacity changes. The caret has zero net width, so the line breaks never move.
+  - A check caught the h1's negative letter-spacing shrinking the caret, which made the text creep 2.3px. The caret now has `letter-spacing: 0`.
+  - The only remaining movement is 0.4px for one frame, where the caret interrupts the "ro" kerning pair.
+  - Without JS or under reduced motion, the full sentence shows with the caret at rest.
+
+check-facts verifies 91 facts.

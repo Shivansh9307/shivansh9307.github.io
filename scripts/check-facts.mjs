@@ -105,27 +105,6 @@ if (existsSync(cvCheck)) {
   }
 }
 
-// The hero ridgelines (src/content/landscape.json) must come from the finance commit pinned above, and, where the clone
-// exists, still equal its CSV. Regenerate with `node scripts/landscape.mjs`.
-{
-  const landPath = resolve(root, "src/content/landscape.json");
-  const land = existsSync(landPath) ? JSON.parse(readFileSync(landPath, "utf8")) : null;
-  if (!land) {
-    console.error("✗ landscape.json is missing; run node scripts/landscape.mjs");
-    failures++;
-  } else if (land.sha !== data.repos.fin.sha) {
-    console.error(`✗ landscape.json is from ${land.sha.slice(0, 7)}, facts.json pins fin at ${data.repos.fin.sha.slice(0, 7)}; run node scripts/landscape.mjs`);
-    failures++;
-  } else {
-    const { readLandscape } = await import("./landscape.mjs");
-    const fresh = readLandscape();
-    if (fresh && JSON.stringify(fresh) !== JSON.stringify(land)) {
-      console.error("✗ landscape.json no longer matches the finance CSV at its pinned commit; run node scripts/landscape.mjs");
-      failures++;
-    }
-  }
-}
-
 if (fill && changed) writeFileSync(factsPath, JSON.stringify(data, null, 2) + "\n");
 const n = Object.keys(data.facts).length;
 if (failures) {

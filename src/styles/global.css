@@ -13,6 +13,9 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
+  /* Revision 12: the scrollbar's space stays reserved while a dialog locks scrolling (html.theatre-open), so opening
+     and closing one doesn't shift the page sideways. Don't remove. */
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   scroll-padding-top: 72px;
 }
@@ -122,8 +125,7 @@ strong {
 .section {
   padding-block: clamp(72px, 9vw, 128px);
   border-top: 1px solid var(--rule);
-}
-.section-head {
+}.section-head {
   max-width: 760px;
   margin-bottom: clamp(32px, 4vw, 52px);
 }
@@ -333,4 +335,222 @@ html:not(.js) [data-ask] {
   border-radius: 50%;
   background: var(--band-amber);
   color: var(--ink);
+}
+
+/* A handscroll frame (revision 11, after siman.li): a hairline above and below the picture and a rod with end caps on
+   each side. --u runs 0 (rolled up: rods together in the middle, picture clipped away) to 1 (open: rods at the edges).
+   Open by default, so the frame shows without JS; with JS a frame stays rolled up until it gets .is-open (an in-page
+   preview the first time it is seen, a dialog when it opens) or, for a hover card, until its link is hovered.
+   Markup: .scroll > .scroll-in (the picture) + i.rod.rod-l + i.rod.rod-r. */
+@property --u {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.scroll {
+  --u: 1;
+  --frame: var(--graphite);
+  --rod-bg: var(--paper);
+  position: relative;
+  transition: --u var(--unroll-dur) var(--unroll-ease);
+}
+.js .scroll:not(.is-open) {
+  --u: 0;
+}
+.band .scroll {
+  --frame: var(--band-muted);
+  --rod-bg: var(--band);
+}
+.scroll-in {
+  display: block;
+  border-top: 1px solid var(--frame);
+  border-bottom: 1px solid var(--frame);
+  clip-path: inset(-2px calc((1 - var(--u)) * 50%));
+}
+.rod {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: calc((1 - var(--u)) * 50% - 7px);
+  width: 7px;
+  border: 1.2px solid var(--frame);
+  border-radius: 2px;
+  box-sizing: border-box;
+  background: var(--rod-bg);
+  pointer-events: none;
+  z-index: 1;
+}
+.rod-r {
+  left: auto;
+  right: calc((1 - var(--u)) * 50% - 7px);
+}
+.rod::before,
+.rod::after {
+  content: "";
+  position: absolute;
+  left: -3.6px;
+  width: 12px;
+  height: 6px;
+  border: 1.2px solid var(--frame);
+  border-radius: 1.5px;
+  box-sizing: border-box;
+  background: var(--rod-bg);
+}
+.rod::before {
+  top: -6px;
+}
+.rod::after {
+  bottom: -6px;
+}
+
+/* A hanging scroll (revision 12, after siman.li's About photo): a roller above and below the picture; opening drops
+   the bottom roller and reveals the picture from the top. Closed, the clip is empty and the bottom roller sits under
+   the top one (JS sets --ph, the picture's height). Open by default, so it shows without JS.
+   Markup: .hang > i.roller + .hang-clip (the picture) + i.roller. */
+.hang {
+  --frame: var(--graphite);
+  --rod-bg: var(--paper);
+  position: relative;
+}
+.band .hang {
+  --frame: var(--band-muted);
+  --rod-bg: var(--band);
+}
+.hang .roller {
+  display: block;
+  position: relative;
+  height: 7px;
+  margin: 0 -7px;
+  border: 1.2px solid var(--frame);
+  border-radius: 2px;
+  box-sizing: border-box;
+  background: var(--rod-bg);
+  z-index: 1;
+}
+.hang .roller::before,
+.hang .roller::after {
+  content: "";
+  position: absolute;
+  top: -3.6px;
+  width: 6px;
+  height: 12px;
+  border: 1.2px solid var(--frame);
+  border-radius: 1.5px;
+  box-sizing: border-box;
+  background: var(--rod-bg);
+}
+.hang .roller::before {
+  left: -6px;
+}
+.hang .roller::after {
+  right: -6px;
+}
+.hang-clip {
+  position: relative;
+  border-left: 1px solid var(--frame);
+  border-right: 1px solid var(--frame);
+  /* An explicit open value: clip-path can't animate to or from "none". */
+  clip-path: inset(0);
+  transition: clip-path var(--hang-dur) var(--hang-ease);
+}
+.hang .roller:last-child {
+  transition: transform var(--hang-dur) var(--hang-ease);
+}
+.js .hang:not(.is-open) .hang-clip {
+  clip-path: inset(0 0 100%);
+}
+.js .hang:not(.is-open) .roller:last-child {
+  transform: translateY(calc(-1 * var(--ph, 0px)));
+}
+
+/* Snaps a frame to rolled up without animating (scroll.ts, before each open). */
+.no-anim,
+.no-anim * {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll,
+  .hang-clip,
+  .hang .roller:last-child {
+    transition: none;
+  }
+}
+
+/* A ruled disclosure row (revision 10): the evidence trail and Delivered for employers. A plus that turns into a minus,
+   the title in the serif, a count on the right. Native <details>: closed until a click, never opened by scrolling. */
+.fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 14px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary > span:first-child::before {
+  content: "+";
+  display: inline-block;
+  width: 1.1em;
+  font: 600 1.1rem/1 var(--mono);
+  color: var(--green);
+}
+.fold[open] > summary > span:first-child::before {
+  content: "−";
+}
+.fold[open] > summary {
+  margin-bottom: 14px;
+}
+.fold-count {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--green);
+}
+.fold-title {
+  font: 500 1.3rem/1.2 var(--serif);
+}
+
+/* A page preview in a handscroll frame, unrolled beside a link while it is hovered or focused (Earlier projects,
+   Contact). Fine pointers at ≥960px only; each use sets its own position and the :has() rule that adds .peek-on's
+   values (opacity 1, --u 1). Timing as siman.li: opacity 0.3s, the unroll 0.8s. */
+.peek-card {
+  display: none;
+}
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .peek-card {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    --u: 0;
+    --frame: var(--graphite);
+    --rod-bg: var(--paper);
+    opacity: 0;
+    transition:
+      opacity 300ms ease,
+      --u var(--unroll-dur) var(--unroll-ease);
+    pointer-events: none;
+  }
+  .band .peek-card {
+    --frame: var(--band-muted);
+    --rod-bg: var(--band);
+  }
+  .peek-card .scroll-in {
+    background: #fff;
+  }
+  .peek-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek-card {
+    transition: opacity 160ms linear;
+  }
 }

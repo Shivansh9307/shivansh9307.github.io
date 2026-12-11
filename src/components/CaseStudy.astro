@@ -40,7 +40,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 
   <!-- The chapter index. Each row opens the theatre (below) at that chapter; on a fine pointer, hovering a row shows its
-       clip in the crop-mark frame first, and opening grows that frame to fill the screen. Without JS every chapter's
+       clip in the scroll frame first (it unrolls the first time it is seen), and opening unrolls the theatre's frame. Without JS every chapter's
        full text is here and nothing is hidden. -->
   <div class="band study-band">
     <div class="wrap index-grid" data-index>
@@ -70,10 +70,13 @@ const pad = (n: number) => String(n).padStart(2, "0");
       </div>
       <div class="peek-col" aria-hidden="true">
         <div class="peek" data-peek>
-          <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
-          <div class="peek-media">
-            <img data-peek-img alt="" width="1280" height="720" decoding="async" />
-            <video data-peek-video muted playsinline loop preload="none"></video>
+          <div class="scroll" data-peek-scroll>
+            <div class="scroll-in peek-media">
+              <img data-peek-img alt="" width="1280" height="720" decoding="async" />
+              <video data-peek-video muted playsinline loop preload="none"></video>
+              <div class="vid-progress" aria-hidden="true"><i data-peek-progress></i></div>
+            </div>
+            <i class="rod rod-l"></i><i class="rod rod-r"></i>
           </div>
           <p class="peek-cap mono"><span data-peek-num>01</span><span data-peek-hint>Hover a chapter · click to open</span></p>
         </div>
@@ -81,7 +84,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
     </div>
   </div>
 
-  <!-- The theatre: one modal player per study. The frame grows out of the clicked row's preview (FLIP, in theatre.ts). -->
+  <!-- The theatre: one modal player per study. Its frame opens as a handscroll (scroll.ts, from theatre.ts). -->
   <dialog id={theatreId} class="theatre band" aria-label={`${study.title}: chapter clips`} data-theatre>
     <div class="t-bg" aria-hidden="true"></div>
     <div class="t-shell">
@@ -92,12 +95,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>
       </header>
-      <div class="t-frame" data-t-frame>
-        <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
-        <video data-t-video muted playsinline loop preload="none">
-          <track kind="captions" srclang="en" label="English" />
-        </video>
-        <div class="vid-progress" aria-hidden="true"><i data-t-progress></i></div>
+      <div class="t-frame scroll" data-t-frame>
+        <div class="scroll-in t-media">
+          <video data-t-video muted playsinline loop preload="none">
+            <track kind="captions" srclang="en" label="English" />
+          </video>
+          <div class="vid-progress" aria-hidden="true"><i data-t-progress></i></div>
+        </div>
+        <i class="rod rod-l"></i><i class="rod rod-r"></i>
       </div>
       <aside class="t-text" data-t-text aria-live="polite">
         <p class="eyebrow" data-t-eyebrow>Chapter 1</p>
@@ -279,10 +284,26 @@ const pad = (n: number) => String(n).padStart(2, "0");
     border-radius: 4px;
     overflow: hidden;
   }
+  .thumb {
+    position: relative;
+  }
   .thumb img {
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
+  }
+  /* Chapter 1's clip on a phone, laid over its poster once it plays (theatre.ts). */
+  .thumb :global(.thumb-vid) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 300ms var(--ease);
+  }
+  .thumb:global(.is-playing) :global(.thumb-vid) {
+    opacity: 1;
   }
   /* Margins, not padding: padding inside the clamped box would show a sliver of the third line. */
   .row-body {
@@ -298,19 +319,10 @@ const pad = (n: number) => String(n).padStart(2, "0");
   .row-body p:last-child {
     margin-bottom: 0;
   }
-  /* With JS the index shows a two-line excerpt; the theatre has the full text. Without JS, all of it shows here. */
-  :global(.js) .row-body {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-  :global(.js) .row-body p {
-    display: inline;
-  }
-  :global(.js) .row-body p + p::before {
-    content: " ";
+  /* With JS the index shows each chapter's first paragraph in full (revision 9: a two-line clamp cut the claim off
+     mid-sentence); the theatre has the rest, with the clip. Without JS, every paragraph shows here. */
+  :global(.js) .row-body p + p {
+    display: none;
   }
   .row-open:focus-visible {
     outline-offset: 6px;
@@ -358,40 +370,13 @@ const pad = (n: number) => String(n).padStart(2, "0");
     }
   }
 
-  /* Crop marks: four corner ticks around a frame, as on a print proof. Used by the peek frame and the theatre. */
-  .cm {
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    border: 0 solid var(--band-muted);
-    pointer-events: none;
-  }
-  .cm.tl {
-    top: -9px;
-    left: -9px;
-    border-width: 1px 0 0 1px;
-  }
-  .cm.tr {
-    top: -9px;
-    right: -9px;
-    border-width: 1px 1px 0 0;
-  }
-  .cm.bl {
-    bottom: -9px;
-    left: -9px;
-    border-width: 0 0 1px 1px;
-  }
-  .cm.br {
-    bottom: -9px;
-    right: -9px;
-    border-width: 0 1px 1px 0;
-  }
   .peek {
     position: relative;
   }
   .peek-media {
     position: relative;
     aspect-ratio: 16 / 9;
+    cursor: zoom-in;
     background: var(--band-2);
     overflow: hidden;
   }
@@ -413,7 +398,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
   .peek.is-playing .peek-media video {
     opacity: 1;
   }
-  /* Below the frame, outside its crop marks. */
+  /* Below the frame, clear of the rods' end caps. */
   .peek-cap {
     position: absolute;
     top: 100%;
@@ -507,8 +492,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
     justify-self: center;
     width: 100%;
     aspect-ratio: 16 / 9;
+  }
+  .t-media {
+    position: relative;
+    height: 100%;
     background: #000;
-    transform-origin: 0 0;
   }
   .t-frame video {
     width: 100%;
@@ -516,7 +504,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
     object-fit: contain;
     cursor: pointer;
   }
-  .vid-progress {
+  /* Global: the phone thumbnail's bar is built in theatre.ts, outside Astro's scoping. */
+  :global(.vid-progress) {
     position: absolute;
     left: 0;
     right: 0;
@@ -524,7 +513,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
     height: 2px;
     background: rgba(247, 245, 240, 0.12);
   }
-  .vid-progress i {
+  :global(.vid-progress i) {
     display: block;
     height: 100%;
     background: var(--band-green);
@@ -642,7 +631,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
       max-height: 100%;
     }
   }
-  /* Content fades in after the frame has grown (theatre.ts sets is-settled). */
+  /* Content fades in once the frame has unrolled (theatre.ts sets is-settled). */
   @media (prefers-reduced-motion: no-preference) {
     .t-bar,
     .t-text,
