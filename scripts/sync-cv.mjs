@@ -32,7 +32,8 @@ const cv = {
 };
 const text = JSON.stringify(cv, null, 2) + "\n";
 if (check) {
-  const current = existsSync(out) ? readFileSync(out, "utf8") : "";
+  // Git on Windows (core.autocrlf) checks the file out with CRLF; only content counts, not line endings.
+  const current = existsSync(out) ? readFileSync(out, "utf8").replace(/\r\n/g, "\n") : "";
   if (current !== text) {
     console.error("sync-cv: src/content/cv.json is out of date with master.json; run npm run sync:cv");
     process.exit(1);
