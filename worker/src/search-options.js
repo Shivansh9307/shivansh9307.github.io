@@ -35,20 +35,42 @@ export const expandQuery = (q) => [q, ...EXPAND.filter(([rx]) => rx.test(q)).map
 // The fix: take the question's topic words (what X is, minus the "has Shivansh done X" words), search for passages that
 // hold all of them, and interleave those with the ordinary results, so both get half the slots.
 const GENERIC =
-  /^(any|ever|experience[ds]?|work(ed|s|ing)?|use[ds]?|using|knowledge|familiar(ity)?|know(s|n)?|skills?|tools?|hands|proficien(t|cy)|expert(ise)?|level|good|strong|background|done|tell|about|give|summary|summari[sz]e)$/i;
+  /^(any|ever|many|much|experience[ds]?|work(ed|s|ing)?|use[ds]?|using|knowledge|familiar(ity)?|know(s|n)?|skills?|tools?|hands|proficien(t|cy)|expert(ise)?|level|good|strong|background|done|tell|about|give|summary|summari[sz]e)$/i;
 // Query-side synonyms: the repos mostly name the DAX Studio command line by its executable.
 const SYNONYMS = [[/\bdax studio\b/i, "dscmd"]];
 export const topicWords = (q) => q.split(/[^\w'+#.-]+/).filter((w) => processTerm(w) && !GENERIC.test(w));
 
+// Pinned passages. "How many years of experience" searches "many years experience": "experience" is in every CV role's
+// title and "years" in dozens of fiscal-year docs, so the CV summary that answers it ranked below 12; "What is Shivansh
+// doing now?" had nothing to find, and the model called a role that ended in Dec 2023 current. These questions get the
+// passages that answer them first (built in ai/corpus/build-index.mjs), each found by its title.
+const PINS = [
+  [
+    /\b(current(ly)?|now|nowadays|these days|at the moment|presently|looking for|job (search|hunt)|seeking|available|availability|open to|hire|hiring|freelanc\w*|self[- ]employed)\b|\bwhat (is|does) \S+('s)? (do|doing|up to)\b/i,
+    ["profile current role status", "cv timeline"],
+  ],
+  [
+    /\byears?\b.*\bexperience\b|\bexperience\b.*\byears?\b|\bhow (long|experienced|senior)\b|\bseniority\b|\btimeline\b|\bcareer\b|\bwho is\b|\btell me about\b|\bbackground\b|\bsummar\w*/i,
+    ["cv timeline", "cv summary skills"],
+  ],
+];
+
 /** Passage ids for a question, best first (shared by the Worker and the retrieval eval, so they can't drift). */
 export function rankIds(ms, question, previous = "", k = 12) {
+  const pinned = [];
+  for (const [rx, titles] of PINS)
+    if (rx.test(question))
+      for (const t of titles) {
+        const id = ms.search(t, { fields: ["title"], combineWith: "AND", prefix: false, fuzzy: false })[0]?.id;
+        if (id !== undefined && !pinned.includes(id)) pinned.push(id);
+      }
   const full = ms.search(expandQuery([previous, question].filter(Boolean).join(" "))).map((h) => h.id);
   const words = topicWords(question); // the current question only, so a follow-up doesn't dilute the topic
-  if (!words.length || words.length > 4) return full.slice(0, k); // long questions are already specific
+  if (!words.length || words.length > 4) return [...pinned, ...full.filter((id) => !pinned.includes(id))].slice(0, k); // long questions are already specific
   const focus = ms.search(words.join(" "), { combineWith: "AND" }).map((h) => h.id);
   const syn = SYNONYMS.filter(([rx]) => rx.test(question)).map(([, w]) => w);
   if (syn.length) focus.push(...ms.search(syn.join(" ")).map((h) => h.id));
-  const out = [];
+  const out = [...pinned];
   for (let i = 0; out.length < k && (i < focus.length || i < full.length); i++)
     for (const id of [focus[i], full[i]]) if (id !== undefined && !out.includes(id) && out.length < k) out.push(id);
   return out;

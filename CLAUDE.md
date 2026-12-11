@@ -83,6 +83,11 @@ never the tracked `.dev.vars.example`. The Worker (`worker/`) retrieves from
 free tier) or Claude Sonnet 5.5 (`PROVIDER=anthropic`, monthly cap), then `check.ts` validates citations and numbers.
 **Never put a key in this repo or the client bundle**; keys are Worker secrets. `check-secrets` scans `dist/` and tracked files.
 `search-options.js` is shared by the corpus builder and the Worker; change both sides together by editing that one file.
+The corpus also holds two generated passages: "Profile · Current role and status" from `src/content/status.json` (the
+owner's current role and job search, as on LinkedIn; edit by hand) and a "CV · Timeline" of roles and study, newest first.
+`PINS` in `search-options.js` puts them first for current-role and years-of-experience questions (prompt rule 9). After
+changing `status.json`, the CV or a repo SHA: `npm run ai:index`, then `npx wrangler deploy` in `worker/` (a push to
+`main` deploys only the site, not the Worker).
 
 ## Stack notes
 

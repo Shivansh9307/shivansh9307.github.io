@@ -4,7 +4,8 @@
 //   node ai/corpus/build-index.mjs      -> worker/src/corpus.json (bundled into the Worker)
 //
 // Included: READMEs, docs and ADRs, DATA_LICENCES, the FIN DAX functions, the AGT authored skills,
-// requirement YAMLs and the committed REQ-003 report, and src/content/cv.json.
+// requirement YAMLs and the committed REQ-003 report, src/content/cv.json and src/content/status.json (the owner's
+// current role and job search, as on LinkedIn; edited by hand).
 // Excluded: vendored skills, data files, CLAUDE.md / AGENTS.md style agent instructions, code.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -102,6 +103,41 @@ cvChunk("CV · Summary and skills", `${cv.headline}\n${cv.summary}\n${cv.skills.
 for (const e of cv.experience) cvChunk(`CV · Experience, role: ${e.title}, ${e.company}`, `${e.title}, ${e.company} (${e.dates}, ${e.loc}). ${e.sub}\n${e.bullets.join("\n")}`);
 for (const e of cv.education) cvChunk(`CV · Education, degree, qualification: ${e.degree}`, `${e.degree}, ${e.school} (${e.dates}).\n${e.bullets.join("\n")}`);
 for (const p of cv.projects) cvChunk(`CV · Project: ${p.name}`, `${p.name} (${p.url}). ${p.stack}. ${p.tagline}\n${p.bullets.join("\n")}`);
+
+// Current role and the career timeline. The CV lists roles one by one and its summary says "most recently as Senior
+// Analyst", so without these the model called a role that ended in Dec 2023 current and could not answer "how many years
+// of experience" or "what is Shivansh doing now". Both are generated from status.json and cv.json, so they can't drift.
+const status = JSON.parse(readFileSync(resolve(root, "src/content/status.json"), "utf8"));
+const endOf = (dates) => dates.split(/\s*[–-]\s*/).at(-1);
+const lastJob = cv.experience.find((e) => !/intern/i.test(e.title));
+chunks.push({
+  id: chunks.length,
+  source: "Profile",
+  path: "LinkedIn",
+  start: 0,
+  end: 0,
+  href: status.source,
+  label: "LinkedIn",
+  title: "Profile · Current role and status: what Shivansh is doing now, job search, availability",
+  text:
+    `Current role (since ${status.since}): ${status.role}. ${status.doing}\n` +
+    `Job search: ${status.seeking}\n` +
+    `Shivansh's most recent employed role, ${lastJob.title} at ${lastJob.company} (${lastJob.sub}), ended in ${endOf(lastJob.dates)}; it is not a current role.`,
+});
+// "over six years across product analytics, MIS and enterprise reporting", without the "most recently as …" that follows.
+const summaryYears = cv.summary.match(/over [a-z]+ years across .*?(?=, most recently|\.)/i)?.[0];
+const timeline = [
+  [cv.projectsDates, `${status.role}, independent analytics projects`],
+  ...cv.experience.map((e) => [e.dates, `${e.title}, ${e.company}${e.sub ? ` (${e.sub.split(/[:,]/)[0]})` : ""}`]),
+  ...cv.education.map((e) => [e.dates, `${e.degree}, ${e.school}`]),
+];
+const startYear = (d) => Number(d.match(/\d{4}/)?.[0] ?? 0) + ({ Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 }[d.slice(0, 3)] ?? 0) / 12;
+timeline.sort((a, b) => startYear(b[0]) - startYear(a[0]));
+cvChunk(
+  "CV · Timeline: experience and education in order, years of experience, career",
+  `Shivansh's experience and education, newest first:\n${timeline.map(([d, what]) => `${d}: ${what}`).join("\n")}` +
+    (summaryYears ? `\nCV summary: ${summaryYears[0].toUpperCase()}${summaryYears.slice(1)}.` : ""),
+);
 
 const ms = new MiniSearch(SEARCH_OPTIONS);
 ms.addAll(chunks);
