@@ -103,9 +103,13 @@ free tier) or Claude Sonnet 5.5 (`PROVIDER=anthropic`, monthly cap), then `check
   ≥960px, hovering a row previews its clip in a scroll frame, and clicking that frame opens the chapter it shows;
   opening a row shows a modal theatre `<dialog>` whose frame unrolls (`src/lib/theatre.ts`). No poster loads until the index
   nears the viewport. Without JS, the index shows every chapter's full text. Autoplay (revision 10): when the index
-  comes into view, chapter 1 plays muted with a progress bar, in the preview frame at ≥960px (any pointer) or in its
-  own thumbnail on phones; it pauses off screen and resumes on return, and hovering another row switches chapter.
+  comes into view, chapter 1 plays muted with a progress bar in the preview frame at ≥960px (phones: see touch screens
+  below); it pauses off screen and resumes on return, and hovering another row switches chapter.
   Nothing autoplays under reduced motion or Save-Data (`mayAutoplay()` in `theatre.ts`).
+- Touch screens (revision 14): no hover, so the item crossing the middle of the viewport stands in for the pointer
+  (`watchCentre` and `touch` in `src/lib/centre.ts`, which sets `.is-centre`). In the chapter index the centred chapter
+  makes the index move and plays muted in its own thumbnail on phones (one clip at a time, each built only when first
+  centred) or drives the preview frame at ≥960px; the gallery does the same with its page rows. Mouse users are unchanged.
 - Report gallery (revision 9): `src/content/reports.ts` lists the finance report's committed page captures;
   `node scripts/reports.mjs` copies them byte for byte from the pinned SHA into `src/assets/reports/` (and the two
   earlier-project previews from `origin/main` into `src/assets/archive/`). Re-run it after moving `fin`'s SHA. Each page
@@ -136,7 +140,7 @@ free tier) or Claude Sonnet 5.5 (`PROVIDER=anthropic`, monthly cap), then `check
   `fin.ibcs` fact.
 - Hover previews (`.peek-card` in `global.css`, fine pointers at ≥960px): Earlier projects (`src/assets/archive/`) and
   the Contact LinkedIn/GitHub links (`src/assets/contact/`, captured from the live profiles; LinkedIn cropped to the
-  public top card). Re-capture if a profile changes. The Atlas graphic is owner-supplied and its counts are not in
+  public top card). On touch screens they sit under their links and unroll once when half on screen (`motion.ts`). Re-capture if a profile changes. The Atlas graphic is owner-supplied and its counts are not in
   `facts.json`, so don't repeat them in text.
 - Analytics: GoatCounter in `src/layouts/Base.astro`. `count.js` does not count on localhost by design.
 - `dist/` is wiped on every build; never leave hand-placed files there. Source assets go in `src/assets/` or `public/`.

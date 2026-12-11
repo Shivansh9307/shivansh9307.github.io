@@ -922,6 +922,12 @@ const TYPED = [...HEADLINE.slice(TYPED_FROM).join(" ")];
       --u: 1;
     }
   }
+  /* Touch (revision 14): under the project's line, unrolled once as it scrolls into view. */
+  @media not ((hover: hover) and (pointer: fine)) {
+    .ar-peek {
+      width: min(calc(100% - 14px), 300px);
+    }
+  }
   .archive a {
     display: flex;
     flex-wrap: wrap;
@@ -1056,6 +1062,17 @@ const TYPED = [...HEADLINE.slice(TYPED_FROM).join(" ")];
     .contact-list li:has(a:is(:hover, :focus-visible)) .cl-peek {
       opacity: 1;
       --u: 1;
+    }
+  }
+  /* Touch (revision 14): the profile under its link, unrolled once as it scrolls into view. The right margin makes its
+     outer width the whole row, so it always wraps onto its own line. */
+  @media not ((hover: hover) and (pointer: fine)) {
+    .cl-peek {
+      --w: min(calc(100% - 14px), 300px);
+      flex: none;
+      align-self: flex-start;
+      width: var(--w);
+      margin-right: calc(100% - var(--w) - 7px);
     }
   }
   .footer {

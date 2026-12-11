@@ -209,8 +209,18 @@ const sha = source("fin.shot_exec").href.match(/blob\/(\w{7})/)?.[1] ?? "";
       transform: translateX(12px);
     }
   }
+  /* Touch (revision 14): the page row at the middle of the screen makes the same move (gallery.ts sets .is-centre). */
+  .rg-index:has(.is-centre) .rg-title {
+    color: var(--graphite);
+  }
+  .is-centre .rg-title {
+    color: var(--green);
+    font-style: italic;
+    transform: translateX(12px);
+  }
   @media (prefers-reduced-motion: reduce) {
-    .rg-open:is(:hover, :focus-visible) .rg-title {
+    .rg-open:is(:hover, :focus-visible) .rg-title,
+    .is-centre .rg-title {
       transform: none;
     }
   }

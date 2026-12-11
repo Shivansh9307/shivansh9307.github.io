@@ -6,7 +6,11 @@
  *     settled: ranking by intersectionRatio cannot let a tall section win).
  *  4. --scroll-p for the progress hairline where CSS scroll-driven animations are missing.
  *  5. Provenance popovers ([data-prov]): tap to toggle, Esc to close, kept inside the viewport.
+ *  6. Link previews (.peek-card) on touch screens (revision 14): no hover, so each sits under its link and unrolls
+ *     once, the first time it is at least half on screen.
  */
+import { touch } from "./centre";
+import { unrollOnce } from "./scroll";
 
 /** Nav link id -> the page sections it stands for. Sections not listed (how, skills, archive) light no link. */
 const GROUP_IDS: Record<string, string[]> = {
@@ -159,4 +163,20 @@ export function initMotion() {
     if (node) setOpen(node, false);
     closeAll();
   });
+
+  // 6. Link previews on touch screens
+  if (touch.matches) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            unrollOnce(e.target as HTMLElement);
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { threshold: 0.5 },
+    );
+    document.querySelectorAll<HTMLElement>(".peek-card").forEach((el) => io.observe(el));
+  }
 }

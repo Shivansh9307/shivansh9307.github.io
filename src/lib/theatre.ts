@@ -7,12 +7,16 @@
  *   Theatre Opening a row shows a modal <dialog> whose video frame unrolls as a handscroll (scroll.ts), then the text
  *           and controls fade in. ←/→ step; Esc or the close button fades it out mid-roll (0.3s) and returns focus to the row.
  *   Autoplay (revision 10, as v3 did): when the index comes into view, chapter 1 plays muted in the preview frame
- *           (≥960px) or in its own thumbnail (phones), with a progress bar; it pauses off screen and resumes on return.
+ *           (≥960px), with a progress bar; it pauses off screen and resumes on return.
  *           Hovering another row still switches the preview to that chapter.
+ *   Touch   (revision 14) No hover, so the chapter crossing the middle of the screen stands in for it: its title makes
+ *           the index move, and it plays muted in its own thumbnail (phones; one clip at a time, each loaded only when
+ *           first centred) or in the preview frame (touch screens at ≥960px).
  *   Reduced motion or Save-Data: no unrolling, no fades, no autoplay (Play starts a clip).
  *
  * Clip sources, the start offset (skips a fade-in from black) and the progress bar are as in revision 7.
  */
+import { touch, watchCentre } from "./centre";
 import { reduced, rollUpAndClose, unroll, unrollOnce } from "./scroll";
 
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
@@ -162,42 +166,53 @@ function initStudy(root: HTMLElement) {
     { threshold: 0.5 },
   ).observe(peek);
 
-  // ---- Phones: chapter 1 plays in its own thumbnail -----------------------------------------------------------------
-  // Built only when first needed, so there is no extra markup or request without JS, with reduced motion or at ≥960px.
-  const thumb0 = rows[0].querySelector<HTMLElement>(".thumb");
-  let thumbVid: HTMLVideoElement | null = null;
-  let thumbSeen = false;
-  const playThumb = () => {
-    if (!thumb0 || !thumbSeen || peekOn() || !mayAutoplay() || dialog.open) return;
-    if (!thumbVid) {
-      thumbVid = document.createElement("video");
-      thumbVid.className = "thumb-vid";
-      thumbVid.muted = true;
-      thumbVid.playsInline = true;
-      thumbVid.loop = true;
-      thumbVid.preload = "none";
-      thumbVid.setAttribute("aria-hidden", "true");
-      const bar = document.createElement("span");
-      bar.className = "vid-progress thumb-progress";
-      const fill = document.createElement("i");
-      bar.append(fill);
-      thumb0.append(thumbVid, bar);
-      trackProgress(thumbVid, fill);
-      thumbVid.addEventListener("playing", () => thumb0.classList.add("is-playing"), { once: true });
-      loadClip(thumbVid, rows[0], false);
-    }
-    thumbVid.play().catch(() => {});
+  // ---- Touch: the chapter at the middle of the screen stands in for the hovered one (revision 14) ---------------------
+  // On a phone it plays in its own thumbnail, one clip at a time; on a touch screen at ≥960px it drives the preview
+  // frame. Thumbnail videos are built only when their chapter is first centred, so there is no extra markup or request
+  // without JS, with reduced motion or Save-Data, or with a mouse.
+  const thumbs = rows.map((r) => r.querySelector<HTMLElement>(".thumb"));
+  const vids: (HTMLVideoElement | null)[] = rows.map(() => null);
+  let centre = -1;
+  const buildThumbVid = (i: number) => {
+    const thumb = thumbs[i]!;
+    const v = document.createElement("video");
+    v.className = "thumb-vid";
+    v.muted = true;
+    v.playsInline = true;
+    v.loop = true;
+    v.preload = "none";
+    v.setAttribute("aria-hidden", "true");
+    const bar = document.createElement("span");
+    bar.className = "vid-progress thumb-progress";
+    const fill = document.createElement("i");
+    bar.append(fill);
+    thumb.append(v, bar);
+    trackProgress(v, fill);
+    v.addEventListener("playing", () => thumb.classList.add("is-playing"), { once: true });
+    loadClip(v, rows[i], false);
+    return (vids[i] = v);
   };
-  if (thumb0)
-    new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          thumbSeen = e.isIntersecting;
-          if (thumbSeen) playThumb();
-          else if (thumbVid && !thumbVid.paused) thumbVid.pause();
-        }),
-      { threshold: 0.5 },
-    ).observe(thumb0);
+  const pauseThumbs = (except = -1) => vids.forEach((v, j) => j !== except && v && !v.paused && v.pause());
+  const applyCentre = () => {
+    if (!touch.matches) return;
+    const i = centre;
+    rows.forEach((r, j) => r.classList.toggle("is-centre", j === i));
+    if (peekOn()) {
+      pauseThumbs();
+      if (i < 0) return;
+      setPeek(i);
+      if (mayAutoplay()) playPeek(i);
+      return;
+    }
+    pauseThumbs(i);
+    if (i < 0 || !thumbs[i] || !mayAutoplay() || dialog.open) return;
+    (vids[i] ?? buildThumbVid(i)).play().catch(() => {});
+  };
+  if (touch.matches)
+    watchCentre(rows, (i) => {
+      centre = i;
+      applyCentre();
+    });
 
   // ---- Theatre -------------------------------------------------------------------------------------------------------
   const q = <T extends Element>(sel: string) => dialog.querySelector<T>(sel)!;
@@ -255,12 +270,12 @@ function initStudy(root: HTMLElement) {
   const open = async (i: number) => {
     if (busy || dialog.open) return;
     busy = true;
-    // If the preview (or, on a phone, chapter 1's thumbnail) is already playing this chapter, the theatre carries on
+    // If the preview (or, on a phone, this chapter's thumbnail) is already playing this chapter, the theatre carries on
     // from the same moment.
-    const at =
-      peekAt === i && !peekVid.paused ? peekVid.currentTime : i === 0 && thumbVid && !thumbVid.paused ? thumbVid.currentTime : 0;
+    const tv = vids[i];
+    const at = peekAt === i && !peekVid.paused ? peekVid.currentTime : tv && !tv.paused ? tv.currentTime : 0;
     stopPeekVideo();
-    thumbVid?.pause();
+    pauseThumbs();
     document.documentElement.classList.add("theatre-open");
     dialog.classList.remove("is-settled");
     dialog.showModal();
@@ -282,9 +297,9 @@ function initStudy(root: HTMLElement) {
     document.documentElement.classList.remove("theatre-open");
     openers[active].focus({ preventScroll: true });
     busy = false;
-    // Back on the page: the preview (or the phone thumbnail) picks up again if it is on screen.
-    autoPeek();
-    playThumb();
+    // Back on the page: the preview (or, on touch, the centred chapter) picks up again if it is on screen.
+    if (touch.matches) applyCentre();
+    else autoPeek();
   };
 
   openers.forEach((b, i) => b.addEventListener("click", () => open(i)));

@@ -361,11 +361,24 @@ const pad = (n: number) => String(n).padStart(2, "0");
       color: var(--band-green);
     }
   }
+  /* Touch (revision 14): the chapter at the middle of the screen makes the same move (theatre.ts sets .is-centre). */
+  .index:has(.is-centre) .row-title {
+    color: var(--band-muted);
+  }
+  .is-centre .row-title {
+    color: var(--band-text);
+    font-style: italic;
+    transform: translateX(14px);
+  }
+  .is-centre .cue {
+    color: var(--band-green);
+  }
   @media (prefers-reduced-motion: reduce) {
     .row-title {
       transition: color 200ms linear;
     }
-    .row-open:is(:hover, :focus-visible) .row-title {
+    .row-open:is(:hover, :focus-visible) .row-title,
+    .is-centre .row-title {
       transform: none;
     }
   }

@@ -4,11 +4,14 @@
  *   Peek    On a fine pointer at ≥960px, hovering or focusing a page row shows that page, its title and caption in the
  *           scroll frame, which unrolls the first time it is seen (revision 11). Clicking the frame opens that page.
  *           Its first image loads only when the gallery nears the viewport.
+ *   Touch   (revision 14) No hover, so the page row crossing the middle of the screen stands in for it: its title makes
+ *           the index move and, at ≥960px, the preview shows that page.
  *   Viewer  Opening a row (its link, so without JS it opens the image on GitHub) shows a modal <dialog> whose frame
  *           unrolls as a handscroll (scroll.ts). The frame shows the preview image at once and swaps to the full-size
  *           file when it has loaded. ←/→ step; Esc or Close fades it out mid-roll (0.3s) and returns focus to the row. A modified
  *           click (new tab) is left to the browser.
  */
+import { touch, watchCentre } from "./centre";
 import { rollUpAndClose, unroll, unrollOnce } from "./scroll";
 
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
@@ -44,6 +47,11 @@ export function initGallery() {
     a.addEventListener("pointerenter", () => finePointer.matches && peekOn() && setPeek(i));
     a.addEventListener("focus", () => peekOn() && setPeek(i));
   });
+  if (touch.matches)
+    watchCentre(rows, (i) => {
+      rows.forEach((r, j) => r.classList.toggle("is-centre", j === i));
+      if (i >= 0 && peekOn()) setPeek(i);
+    });
   new IntersectionObserver(
     (entries, obs) => {
       if (entries.some((e) => e.isIntersecting) && peekOn()) {

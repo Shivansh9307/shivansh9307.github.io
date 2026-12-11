@@ -517,10 +517,25 @@ html:not(.js) [data-ask] {
 }
 
 /* A page preview in a handscroll frame, unrolled beside a link while it is hovered or focused (Earlier projects,
-   Contact). Fine pointers at ≥960px only; each use sets its own position and the :has() rule that adds .peek-on's
-   values (opacity 1, --u 1). Timing as siman.li: opacity 0.3s, the unroll 0.8s. */
+   Contact). With a mouse at ≥960px each use sets its own position and the :has() rule that adds .peek-on's values
+   (opacity 1, --u 1). On touch screens (revision 14) there is no hover, so the preview sits under its link instead
+   and unrolls once as it scrolls into view (motion.ts adds .is-open). Timing as siman.li: opacity 0.3s, the unroll 0.8s. */
 .peek-card {
   display: none;
+  --frame: var(--graphite);
+  --rod-bg: var(--paper);
+}
+.band .peek-card {
+  --frame: var(--band-muted);
+  --rod-bg: var(--band);
+}
+.peek-card .scroll-in {
+  background: #fff;
+}
+.peek-card img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .peek-card {
@@ -528,25 +543,25 @@ html:not(.js) [data-ask] {
     position: absolute;
     z-index: 2;
     --u: 0;
-    --frame: var(--graphite);
-    --rod-bg: var(--paper);
     opacity: 0;
     transition:
       opacity 300ms ease,
       --u var(--unroll-dur) var(--unroll-ease);
     pointer-events: none;
   }
-  .band .peek-card {
-    --frame: var(--band-muted);
-    --rod-bg: var(--band);
-  }
-  .peek-card .scroll-in {
-    background: #fff;
-  }
-  .peek-card img {
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .peek-card {
     display: block;
-    width: 100%;
-    height: auto;
+    position: relative;
+    --u: 1;
+    /* Side margins keep the rods (7px outside the picture when open) inside the column. */
+    margin: 14px 7px 0;
+    transition: --u var(--unroll-dur) var(--unroll-ease);
+  }
+  /* Open without JS, like every scroll frame. */
+  .js .peek-card:not(.is-open) {
+    --u: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
