@@ -97,10 +97,13 @@ export default function AskDock({ endpoint, sitekey, answers, topicTitles }: Pro
     d.addEventListener("close", onClose);
     d.addEventListener("click", onBackdrop);
     document.documentElement.classList.add("ask-ready");
-    // While the hero's own buttons (with its "Ask AI about my work") are on screen, phones hide the launcher pill,
-    // which would otherwise sit over "Download CV" (ask.css).
+    // Phones fade the launcher pill out only while the hero's own buttons (with its "Ask AI about my work") pass beneath
+    // it, so it never sits over "Download CV" (ask.css) yet stays in view through the rest of the hero.
     const ctas = document.querySelector(".hero-copy .ctas");
-    const io = new IntersectionObserver(([e]) => document.documentElement.classList.toggle("ask-hero", e.isIntersecting));
+    const io = new IntersectionObserver(([e]) => document.documentElement.classList.toggle("ask-hero", e.isIntersecting), {
+      // Only the bottom strip the pill sits in (48px pill + 20px gap + safe area ≈ the bottom 14% of a phone screen).
+      rootMargin: "-86% 0px 0px 0px",
+    });
     if (ctas) io.observe(ctas);
     return () => {
       io.disconnect();
