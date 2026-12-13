@@ -95,6 +95,11 @@ requests a day (each text counts; shared with the live Worker's query embeddings
 pauses the build (exit code 2, cache kept, `corpus.json` untouched): rerun after the reset. Details in `worker/README.md`.
 After changing `status.json`, `faq.json`, the CV or a repo SHA: `npm run ai:index`, then `npx wrangler deploy` in
 `worker/` (a push to `main` deploys only the site, not the Worker). Eval: `node ai/eval/retrieval.mjs --vectors`.
+Certifications: `status.json` `certifications` is the owner's complete list (none held; PL-300 in progress) and feeds the
+`certifications` FAQ entry (source `profile`, chip "Profile"). It is pinned for credential words and exam codes (`EXAM_CODE`
+in `search-options.js`), and prompt rule 11 answers a missing credential with a cited "no". The rule covers credentials only: an
+unmentioned tool is still refused. `check.ts` lets an answer echo an exam code the visitor typed. Keep the list current when a
+certification is booked or passed.
 
 ## Stack notes
 

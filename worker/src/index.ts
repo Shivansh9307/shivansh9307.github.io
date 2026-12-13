@@ -286,7 +286,7 @@ export default {
         const spent = Number((await env.USAGE.get(`s:${month}`)) ?? "0") + result.usd;
         await env.USAGE.put(`s:${month}`, spent.toFixed(4), { expirationTtl: 40 * 86400 });
       }
-      const out = finalise(result.text, passages);
+      const out = finalise(result.text, passages, question);
       return reply(
         {
           status: out.status,

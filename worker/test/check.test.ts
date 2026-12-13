@@ -66,3 +66,14 @@ test("range and semicolon citations count; '14 percent' reads as '14%'", () => {
 test("a number supported only by an uncited passage is blocked", () => {
   assert.equal(finalise("Cold average 17.5 ms [C1].", passages).answer, UNVERIFIED);
 });
+
+test("an exam code the visitor typed may be echoed; other figures are still checked", () => {
+  const none = [p("Certifications: none held. Microsoft PL-300 is in progress.", 0)];
+  const q = "Does Shivansh have the DP-600?";
+  assert.equal(finalise("Shivansh does not hold DP-600 [C1].", none, q).answer, "Shivansh does not hold DP-600 [1].");
+  assert.equal(finalise("Shivansh does not hold dp600 [C1].", none, "any dp 600?").answer, "Shivansh does not hold dp600 [1].");
+  assert.equal(finalise("Shivansh does not hold DP-600 [C1].", none).answer, UNVERIFIED, "not asked, so 600 must be sourced");
+  assert.equal(finalise("Shivansh does not hold PL-900 [C1].", none, q).answer, UNVERIFIED, "only the code that was asked");
+  assert.equal(finalise("Shivansh does not hold DP-600 and scored 700 [C1].", none, q).answer, UNVERIFIED);
+  assert.equal(finalise("PL-300 is in progress [C1].", none, "pl300?").answer, "PL-300 is in progress [1].");
+});

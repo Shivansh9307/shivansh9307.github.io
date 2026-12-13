@@ -38,5 +38,9 @@
   {"id":"koru-01","q":"tell me about the internship","want":["FAQ · Koru Green","CV · Experience, role: Business Intelligence Analyst (Intern), Koru Green"]},
   {"id":"koru-02","q":"any UK work experience?","want":["FAQ · Koru Green","CV · Experience, role: Business Intelligence Analyst (Intern), Koru Green"]},
   {"id":"contact-01","q":"how do i get in touch","want":["FAQ · How can I contact Shivansh?"]},
-  {"id":"contact-02","q":"whats his email","want":["FAQ · How can I contact Shivansh?"]}
+  {"id":"contact-02","q":"whats his email","want":["FAQ · How can I contact Shivansh?"]},
+  {"id":"cert-01","q":"pl300?","want":["FAQ · Does Shivansh have any certifications?"]},
+  {"id":"cert-02","q":"any certs","want":["FAQ · Does Shivansh have any certifications?"]},
+  {"id":"cert-03","q":"is he certified in power bi","want":["FAQ · Does Shivansh have any certifications?"]},
+  {"id":"cert-04","q":"has shivansh passed any microsoft exams","want":["FAQ · Does Shivansh have any certifications?"]}
 ]

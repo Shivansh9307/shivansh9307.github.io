@@ -40,6 +40,11 @@ const GENERIC =
 const SYNONYMS = [[/\bdax studio\b/i, "dscmd"]];
 export const topicWords = (q) => q.split(/[^\w'+#.-]+/).filter((w) => processTerm(w) && !GENERIC.test(w));
 
+// Microsoft exam codes ("PL-300", "pl300", "DP 600"). Only these prefixes, so a run id like "REQ-003" is not one. Also used
+// by check.ts: a code the visitor typed may be echoed in an answer without its digits counting as a figure.
+const EXAM_CODE_SOURCE = String.raw`\b(PL|DP|DA|AZ|AI|MB|SC|MS|AB)[- ]?(\d{3})\b`;
+export const EXAM_CODE = new RegExp(EXAM_CODE_SOURCE, "gi");
+
 // Pinned passages. "How many years of experience" searches "many years experience": "experience" is in every CV role's
 // title and "years" in dozens of fiscal-year docs, so the CV summary that answers it ranked below 12; "What is Shivansh
 // doing now?" had nothing to find, and the model called a role that ended in Dec 2023 current. These questions get the
@@ -52,6 +57,12 @@ const PINS = [
   [
     /\byears?\b.*\bexperience\b|\bexperience\b.*\byears?\b|\bhow (long|experienced|senior)\b|\bseniority\b|\btimeline\b|\bcareer\b|\bwho is\b|\btell me about\b|\bbackground\b|\bsummar\w*/i,
     ["cv timeline", "cv summary skills"],
+  ],
+  // Certifications: the CV lists none, so "Does Shivansh have PL-300?" found nothing and was refused, when the true answer
+  // is a plain no. The FAQ entry is the owner's complete certification position; it leads for these questions.
+  [
+    new RegExp(`\\b(certif\\w*|accredit\\w*|credentials?|licen[cs]es?|exams?|badges?)\\b|${EXAM_CODE_SOURCE}`, "i"),
+    ["faq certifications"],
   ],
 ];
 

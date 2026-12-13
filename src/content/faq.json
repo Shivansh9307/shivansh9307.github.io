@@ -66,6 +66,12 @@
     "from": ["cv"]
   },
   {
+    "id": "certifications",
+    "q": ["Does Shivansh have any certifications?", "PL-300", "PL300", "is Shivansh Microsoft certified", "Power BI certification", "Microsoft Certified: Power BI Data Analyst Associate", "any certs", "certified data analyst", "Microsoft exams", "DP-600", "accreditations", "licences and certifications", "professional qualifications"],
+    "a": "Shivansh does not currently hold any professional certifications. Microsoft PL-300 (Power BI Data Analyst Associate) is in progress. The Power BI skills PL-300 tests are shown in committed project work rather than a certificate: semantic modelling, DAX, Power Query and RLS in UK Group Finance Reporting and the Autonomous BI Engineering Agent.",
+    "from": ["profile"]
+  },
+  {
     "id": "contact",
     "q": ["How can I contact Shivansh?", "email", "get in touch", "LinkedIn", "phone number", "download the CV"],
     "a": "The Contact section at the end of this page has Shivansh's email, LinkedIn and GitHub, and the CV button at the top of the page downloads the CV.",

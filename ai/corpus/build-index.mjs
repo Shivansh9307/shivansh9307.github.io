@@ -160,8 +160,11 @@ cvChunk(
 // The recruiter FAQ: one chunk per entry, its phrasings in the title and text so word search matches casual wording too.
 // Each answer may only hold figures its sources hold (the Worker's own number check), or the build stops.
 const faq = JSON.parse(readFileSync(resolve(root, "src/content/faq.json"), "utf8"));
-const SOURCE_TEXT = { status: JSON.stringify(status), cv: JSON.stringify(cv), site: "" };
-const SOURCE_HREF = { status: status.source, cv: "/Shivansh_Chauhan_CV.pdf", site: "/#contact" };
+// "profile" is the owner's own statement in status.json that LinkedIn doesn't carry (the certification position), so its
+// chip says "Profile", not "LinkedIn". Certification answers are only as good as that statement: keep it complete.
+const SOURCE_TEXT = { status: JSON.stringify(status), profile: JSON.stringify(status.certifications ?? {}), cv: JSON.stringify(cv), site: "" };
+const SOURCE_HREF = { status: status.source, profile: "/#experience", cv: "/Shivansh_Chauhan_CV.pdf", site: "/#contact" };
+const SOURCE_LABEL = { status: "LinkedIn", profile: "Profile", cv: "CV", site: "this page" };
 for (const f of faq) {
   const unknown = f.from.filter((k) => !(k in SOURCE_TEXT));
   if (unknown.length) throw new Error(`faq ${f.id}: unknown source ${unknown.join(", ")}`);
@@ -174,7 +177,7 @@ for (const f of faq) {
     start: 0,
     end: 0,
     href: SOURCE_HREF[f.from[0]],
-    label: f.from[0] === "status" ? "LinkedIn" : f.from[0] === "site" ? "this page" : "CV",
+    label: SOURCE_LABEL[f.from[0]],
     title: `FAQ · ${f.q[0]}`,
     text: `Questions: ${f.q.join(" / ")}\nAnswer: ${f.a}`,
   });

@@ -148,5 +148,9 @@ a hash of model, size and text, written after every batch).
 - `node ai/eval/retrieval.mjs --vectors` spends about 74 embed requests a run.
 - Never use the standby key's project to get more embedding quota (Google's anti-circumvention terms).
 The FAQ (`src/content/faq.json`) is owner-reviewed: the build stops if an answer holds a number its sources don't.
+Certification questions ("Does Shivansh have PL-300?") get a cited answer from the `certifications` entry, whose source is
+the owner's complete list in `status.json`. It is pinned (`EXAM_CODE` and credential words), and prompt rule 11 says a
+credential missing from the list is not held. The guard lets an answer repeat an exam code from the question ("does not
+hold DP-600") without the code's digits counting as a figure.
 `node ai/eval/retrieval.mjs --vectors` checks retrieval for the eval questions and the casual phrasings in
 `ai/eval/paraphrases.json`; `node ai/eval/run.mjs --set paraphrases --limit 15 --no-judge` runs them through the model.

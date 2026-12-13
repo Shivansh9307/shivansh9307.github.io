@@ -28,3 +28,10 @@ test("a question with no topic words ranks as before", () => {
 test("a follow-up keeps the current question's topic", () => {
   assert.ok(labels("and DAX Studio?", "Where has Shivansh worked?").includes("rebuild.md:58-75"));
 });
+
+test("certification questions get the certifications FAQ first; run ids don't", () => {
+  const title = (q: string) => (corpus.chunks as { title: string }[])[rankIds(ms, q)[0]].title;
+  for (const q of ["Does shivansh have a Microsoft PL300 certificate?", "pl300?", "is he certified", "any Microsoft exams?", "DP 600"])
+    assert.equal(title(q), "FAQ · Does Shivansh have any certifications?", q);
+  assert.notEqual(title("What did the REQ-003 run prove?"), "FAQ · Does Shivansh have any certifications?");
+});

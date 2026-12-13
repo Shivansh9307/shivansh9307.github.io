@@ -89,8 +89,15 @@ test("every FAQ answer holds only figures its sources hold", () => {
   const root = new URL("../../src/content/", import.meta.url);
   const read = (f: string) => readFileSync(new URL(f, root), "utf8");
   const faq = JSON.parse(read("faq.json")) as { id: string; a: string; from: string[] }[];
-  const text: Record<string, string> = { status: read("status.json"), cv: read("cv.json"), site: "" };
+  // The same sources as ai/corpus/build-index.mjs (SOURCE_TEXT); "profile" is status.json's certification position.
+  const text: Record<string, string> = {
+    status: read("status.json"),
+    profile: JSON.stringify(JSON.parse(read("status.json")).certifications ?? {}),
+    cv: read("cv.json"),
+    site: "",
+  };
   for (const f of faq) {
+    assert.ok(f.from.every((k) => k in text), `${f.id}: unknown source ${f.from.join(", ")}`);
     const check = numbersSupported(f.a, [{ text: f.from.map((k) => text[k]).join("\n") } as Chunk]);
     assert.ok(check.ok, `${f.id}: ${check.missing.join(", ")}`);
   }

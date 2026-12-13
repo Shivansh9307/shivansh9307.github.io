@@ -1,4 +1,5 @@
 import type { Chunk } from "./retrieve";
+import { EXAM_CODE } from "./search-options.js";
 
 export const NO_EVIDENCE = "I don't have evidence for that in Shivansh's CV or repos.";
 export const UNVERIFIED = "I couldn't match every figure in that answer to a cited source, so I won't show it. Try asking more narrowly, or use the evidence trail below.";
@@ -35,11 +36,17 @@ export const digitise = (s: string) =>
     )
     .replace(WORDNUM, (_, tens?: string, unit?: string, teen?: string) => String(below100(tens, unit, teen)));
 
-/** Every number in the answer must appear in at least one cited passage (small integers may appear as words). */
-export function numbersSupported(answer: string, cited: Chunk[]): { ok: boolean; missing: string[] } {
+/**
+ * Every number in the answer must appear in at least one cited passage (small integers may appear as words). One
+ * exception: an exam code the visitor typed ("Does Shivansh have DP-600?") names a credential, not a figure, so the answer
+ * may echo it ("Shivansh does not hold DP-600") though no passage holds 600. Only codes in `question` are exempt.
+ */
+export function numbersSupported(answer: string, cited: Pick<Chunk, "text">[], question = ""): { ok: boolean; missing: string[] } {
   const hay = norm(cited.map((c) => c.text).join("\n")).toLowerCase();
+  const asked = new Set([...question.matchAll(EXAM_CODE)].map((m) => (m[1] + m[2]).toUpperCase()));
+  const text = asked.size ? answer.replace(EXAM_CODE, (m, p: string, d: string) => (asked.has((p + d).toUpperCase()) ? `${p}-code` : m)) : answer;
   const missing: string[] = [];
-  for (const raw of answer.match(NUM) ?? []) {
+  for (const raw of text.match(NUM) ?? []) {
     const n = norm(raw).replace(/^[-−]/, "").replace(/^[£$]/, "").replace(/%$/, "").replace(/,/g, "");
     if (!n) continue;
     const rx = new RegExp(`(?<![\\d.])${n.replace(/\./g, "\\.")}(?![\\d])`);
@@ -54,7 +61,7 @@ export function numbersSupported(answer: string, cited: Chunk[]): { ok: boolean;
  * Validates [Cn] citations against the passages sent, renumbers them [1], [2]… in order of first use, and
  * returns the cited passages. Unknown ids are dropped. No valid citation, or an unsupported number, means refusal.
  */
-export function finalise(raw: string, passages: Chunk[]) {
+export function finalise(raw: string, passages: Chunk[], question = "") {
   const text = digitise(raw.trim());
   if (!text || /NO_EVIDENCE/.test(text)) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] as Chunk[] };
   const order: number[] = [];
@@ -75,6 +82,6 @@ export function finalise(raw: string, passages: Chunk[]) {
   if (!order.length) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] };
   const cited = order.map((n) => passages[n - 1]);
   const plain = marked.replace(/\[\d+\]/g, " ");
-  if (!numbersSupported(plain, cited).ok) return { status: "refused" as const, answer: UNVERIFIED, citations: [] };
+  if (!numbersSupported(plain, cited, question).ok) return { status: "refused" as const, answer: UNVERIFIED, citations: [] };
   return { status: "ok" as const, answer: marked.replace(/\s+([.,;:])/g, "$1"), citations: cited };
 }
