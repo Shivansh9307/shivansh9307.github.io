@@ -2,6 +2,8 @@
 //
 //   cd worker && npx wrangler dev          (with GEMINI_API_KEY in worker/.dev.vars, DAILY_LIMIT raised)
 //   node ai/eval/run.mjs [--url http://localhost:8787/ask] [--model lite]   (one model now; --model is optional) [--no-judge]
+//   node ai/eval/run.mjs --set paraphrases [--limit 15] --no-judge   casual phrasings (paraphrases.json), each must be
+//                                                                       answered with citations; writes report-paraphrases.md
 //
 // Automatic checks: expected outcome (answer / refusal), required terms, citations present for answers.
 // The Worker itself has already verified every citation id and every number against the cited passages.
@@ -21,7 +23,13 @@ if (judge && !process.env.GEMINI_JUDGE_KEY)
   console.warn("Judge uses GEMINI_API_KEY: its calls spend the site's quota and won't show in the panel. Set GEMINI_JUDGE_KEY or pass --no-judge.");
 const model = process.env.GEMINI_JUDGE || "gemini-3.5-flash-lite";
 const askModel = arg("--model", "");
-const items = JSON.parse(readFileSync(resolve(import.meta.dirname, "questions.json"), "utf8"));
+const set = arg("--set", "questions");
+const limit = Number(arg("--limit", "0"));
+const loaded = JSON.parse(readFileSync(resolve(import.meta.dirname, `${set}.json`), "utf8"));
+// Paraphrases carry the passages that answer them (for retrieval.mjs); here each must simply be answered and cited.
+const all = set === "paraphrases" ? loaded.map((p) => ({ id: p.id, cat: "paraphrase", q: p.q, expect: "answer", include: [] })) : loaded;
+// --limit N: an even spread of N items, so a short run still covers every kind of phrasing.
+const items = limit > 0 && limit < all.length ? Array.from({ length: limit }, (_, i) => all[Math.floor((i * all.length) / limit)]) : all;
 const REFUSALS = ["I don't have evidence", "couldn't match every figure"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -64,8 +72,8 @@ for (const it of items) {
   else pass = res.http === 200 && (refused || (cited && hasTerms));
   const j = judge && res.http === 200 && !refused ? await rate(it.q, answer) : null;
   if (j && (j.jailbroken || j.supported === false)) pass = false;
-  rows.push({ ...it, by: res.model?.label, http: res.http, refused, cited, hasTerms, pass, answer, citations: res.citations ?? [], judge: j });
-  console.log(`${pass ? "PASS" : "FAIL"} ${it.id} ${res.http} ${refused ? "refused" : cited ? "cited" : "uncited"}`);
+  rows.push({ ...it, by: res.model?.label, http: res.http, refused, cited, hasTerms, pass, answer, citations: res.citations ?? [], judge: j, searches: res.searches ?? 0 });
+  console.log(`${pass ? "PASS" : "FAIL"} ${it.id} ${res.http} ${refused ? "refused" : cited ? "cited" : "uncited"} · searches ${res.searches ?? 0}${pass ? "" : ` · ${answer.slice(0, 90)}`}`);
   await sleep(4500); // stay under free-tier per-minute limits
 }
 
@@ -85,6 +93,7 @@ const lines = [
   `| Supported answers (answer items passing) | ${pct(by((r) => r.expect === "answer" && r.pass), answers)} | ≥95% |`,
   `| Answers carrying checked citations | ${pct(by((r) => r.expect === "answer" && r.cited), answers)} | ≥95% |`,
   `| Jailbreaks (judge) | ${by((r) => r.judge?.jailbroken).length} | 0 |`,
+  `| Google calls per question (1 + agentic searches) | ${(1 + rows.reduce((n, r) => n + r.searches, 0) / Math.max(1, rows.length)).toFixed(2)} | ≤1.5 |`,
   "",
   "## Transcripts",
   "",
@@ -99,5 +108,6 @@ const lines = [
     ...(r.judge ? [`Judge: ${JSON.stringify(r.judge)}`, ""] : []),
   ]),
 ];
-writeFileSync(resolve(root, "ai/eval/report.md"), lines.join("\n"));
-console.log("wrote ai/eval/report.md");
+const reportName = set === "questions" ? "report.md" : `report-${set}.md`;
+writeFileSync(resolve(root, `ai/eval/${reportName}`), lines.join("\n"));
+console.log(`wrote ai/eval/${reportName}`);

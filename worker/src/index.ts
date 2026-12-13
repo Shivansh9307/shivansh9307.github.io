@@ -7,8 +7,9 @@
 // Every daily counter is keyed by the Pacific date, because that is when Gemini's daily quotas reset.
 import { finalise } from "./check";
 import { modelName, nextReset, pacificDay, parseLimits, parseModels, pickModel, type Limit, type ModelSpec } from "./models";
-import { SYSTEM, userMessage } from "./prompt";
-import { retrieve } from "./retrieve";
+import { embedQueries } from "./embed";
+import { SYSTEM, passagesText, userMessage } from "./prompt";
+import { retrieve, type Chunk } from "./retrieve";
 import { anthropic } from "./providers/anthropic";
 import { gemini, type Hooks, type Slot } from "./providers/gemini";
 import { QuotaError, type Turn } from "./providers/types";
@@ -208,7 +209,27 @@ export default {
       return reply({ message: "This month's budget is used up. The prepared answers and evidence trail still work." }, 503);
     }
 
-    const passages = retrieve(question, history.at(-1)?.q ?? "");
+    // Meaning search: the question's embedding (null on any failure, and the search uses words alone).
+    const embedKey = env.GEMINI_API_KEY || env.GEMINI_API_KEY_STANDBY;
+    const [qvec] = await embedQueries(embedKey, [question]);
+    const passages: Chunk[] = retrieve(question, history.at(-1)?.q ?? "", 12, qvec);
+    // Agentic search: the model's rewritten queries, each searched by words and meaning; passages already sent are
+    // skipped, and new ones are appended, so finalise() checks citations against everything the model saw.
+    const sent = new Set(passages.map((c) => c.id));
+    const search = async (queries: string[]) => {
+      const vecs = await embedQueries(embedKey, queries);
+      const found: Chunk[] = [];
+      queries.forEach((q, i) => {
+        for (const c of retrieve(q, "", 6, vecs[i]))
+          if (!sent.has(c.id) && found.length < 12) {
+            sent.add(c.id);
+            found.push(c);
+          }
+      });
+      const from = passages.length;
+      passages.push(...found);
+      return found.length ? `New source passages:\n\n${passagesText(found, from)}` : "No new passages matched these queries.";
+    };
     if (!passages.length) return reply({ status: "refused", answer: "I don't have evidence for that in Shivansh's CV or repos.", citations: [] }, 200);
 
     // Every request to Google is counted on the model and key it used; a model Google refuses for the day is remembered
@@ -235,7 +256,7 @@ export default {
         { slot: "main" as const, key: env.GEMINI_API_KEY },
         { slot: "standby" as const, key: env.GEMINI_API_KEY_STANDBY },
       ];
-      return gemini(keys, m.ids, hooks).generate({ system: SYSTEM, user: userMessage(question, passages), history });
+      return gemini(keys, m.ids, hooks).generate({ system: SYSTEM, user: userMessage(question, passages), history, search });
     };
     const other = models.find((m) => m.key !== spec.key);
 
@@ -267,7 +288,12 @@ export default {
       }
       const out = finalise(result.text, passages);
       return reply(
-        { status: out.status, answer: out.answer, citations: out.citations.map((c) => ({ label: c.label === c.source ? c.title : `${c.source} · ${c.label}`, href: c.href })) },
+        {
+          status: out.status,
+          answer: out.answer,
+          citations: out.citations.map((c) => ({ label: c.label === c.source ? c.title : `${c.source} · ${c.label}`, href: c.href })),
+          searches: result.searches ?? 0,
+        },
         200,
       );
     } catch (e) {

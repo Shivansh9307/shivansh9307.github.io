@@ -117,4 +117,36 @@ node ../ai/eval/retrieval.mjs     # offline: does retrieval surface the needed p
    count and reset time), and the bar-chart button in the header opens the shared limits.
    Stop `wrangler dev` and ask again: it switches to the prepared answers. Delete `.env.local` to go back to offline mode.
 
-Rebuild the corpus after either repo or the CV changes: `npm run ai:index` in the site root, then redeploy.
+Rebuild the corpus after either repo, the CV, `src/content/status.json` or `src/content/faq.json` changes:
+`npm run ai:index` in the site root, then `npx wrangler deploy` here (a push to `main` deploys only the site).
+
+## How a question is answered (revision 15)
+
+1. **Search by words and meaning.** BM25 word search (`search-options.js`, with pinned passages for current-role and
+   experience questions) is fused with meaning search: the question is embedded with `gemini-embedding-001` (`embed.ts`)
+   and ranked by cosine against every chunk's vector (`vectors.js`, int8, stored in `corpus.json`). If the embedding call
+   fails or is slow, the search uses words alone.
+2. **Agentic search.** Gemini gets the top 12 passages and one tool, `search`. When they don't answer the question it
+   rewrites it (spelling fixed, abbreviations written out, the sources' words) and searches again, at most twice; the new
+   passages are numbered on from [C13]. The call after the last search has tools off, so it must answer.
+3. **Checks.** `check.ts` verifies every citation and number against all the passages the model saw.
+
+The corpus build embeds chunks with the Gemini key (`GEMINI_API_KEY`, or this folder's `.dev.vars`).
+
+**Embedding quota (free tier, `gemini-embedding-001`).** 1,000 embed requests a day per AI Studio project, reset at Pacific
+midnight (about 08:00 UK), and **every text in a batch counts as one**. The live Worker's query embeddings (one per question,
+one per agentic search query) come out of the same 1,000. A full corpus is about 850 texts; a rebuild embeds only new or
+changed chunks (vectors are reused from `corpus.json` and from the gitignored cache `ai/corpus/.embed-cache.json`, keyed by
+a hash of model, size and text, written after every batch).
+- One build at a time (`ai/corpus/.index.lock`); requests go one by one, 20 texts each, at least 15s apart.
+- A per-day 429 **pauses** the build at once: it prints Google's full error and the reset time, keeps the cache, leaves
+  `corpus.json` untouched and exits with code **2**. Run `npm run ai:index` again after the reset to resume.
+- Per-minute 429s and server errors retry with backoff (Google's retry delay, or 15s doubling with jitter, at most 5 min),
+  up to 5 times, then pause the same way.
+- `npm run ai:index -- --budget N` caps the texts one run embeds (default 800, leaving about 200 for the live Worker).
+  Use `--budget 950` only for a first full fill before the new Worker is live.
+- `node ai/eval/retrieval.mjs --vectors` spends about 74 embed requests a run.
+- Never use the standby key's project to get more embedding quota (Google's anti-circumvention terms).
+The FAQ (`src/content/faq.json`) is owner-reviewed: the build stops if an answer holds a number its sources don't.
+`node ai/eval/retrieval.mjs --vectors` checks retrieval for the eval questions and the casual phrasings in
+`ai/eval/paraphrases.json`; `node ai/eval/run.mjs --set paraphrases --limit 15 --no-judge` runs them through the model.

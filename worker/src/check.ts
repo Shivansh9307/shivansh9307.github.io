@@ -16,10 +16,24 @@ const WORDNUM = new RegExp(
   `\\b(?:(${Object.keys(TENS).join("|")})(?:[- ](${UNITS.slice(1).join("|")}))?|(${Object.keys(TEENS).join("|")}))\\b`,
   "gi",
 );
+const below100 = (tens?: string, unit?: string, teen?: string) =>
+  teen ? TEENS[teen.toLowerCase()] : TENS[tens!.toLowerCase()] + (unit ? UNITS.indexOf(unit.toLowerCase()) : 0);
+// "One hundred and twenty-nine", "two hundred five": 100 to 999 become digits too. The model sometimes spells out a
+// figure that opens a sentence; left alone, only its "twenty-nine" would turn into digits and fail the check as 29.
+const HUNDREDS = new RegExp(
+  `\\b(${UNITS.slice(1).join("|")})[- ]hundred(?:(?:[- ]and)?[- ](?:(${Object.keys(TENS).join("|")})(?:[- ](${UNITS.slice(1).join("|")}))?|(${Object.keys(TEENS).join("|")})|(${WORDS.slice(1).join("|")})))?\\b`,
+  "gi",
+);
 export const digitise = (s: string) =>
-  s.replace(/(\d)\s?per ?cent\b/gi, "$1%").replace(WORDNUM, (_, tens?: string, unit?: string, teen?: string) =>
-    String(teen ? TEENS[teen.toLowerCase()] : TENS[tens!.toLowerCase()] + (unit ? UNITS.indexOf(unit.toLowerCase()) : 0)),
-  );
+  s
+    .replace(/(\d)\s?per ?cent\b/gi, "$1%")
+    .replace(HUNDREDS, (_, h: string, tens?: string, unit?: string, teen?: string, small?: string) =>
+      String(
+        UNITS.indexOf(h.toLowerCase()) * 100 +
+          (small ? WORDS.indexOf(small.toLowerCase()) : tens || teen ? below100(tens, unit, teen) : 0),
+      ),
+    )
+    .replace(WORDNUM, (_, tens?: string, unit?: string, teen?: string) => String(below100(tens, unit, teen)));
 
 /** Every number in the answer must appear in at least one cited passage (small integers may appear as words). */
 export function numbersSupported(answer: string, cited: Chunk[]): { ok: boolean; missing: string[] } {

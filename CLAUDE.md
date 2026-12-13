@@ -85,9 +85,16 @@ free tier) or Claude Sonnet 5.5 (`PROVIDER=anthropic`, monthly cap), then `check
 `search-options.js` is shared by the corpus builder and the Worker; change both sides together by editing that one file.
 The corpus also holds two generated passages: "Profile · Current role and status" from `src/content/status.json` (the
 owner's current role and job search, as on LinkedIn; edit by hand) and a "CV · Timeline" of roles and study, newest first.
-`PINS` in `search-options.js` puts them first for current-role and years-of-experience questions (prompt rule 9). After
-changing `status.json`, the CV or a repo SHA: `npm run ai:index`, then `npx wrangler deploy` in `worker/` (a push to
-`main` deploys only the site, not the Worker).
+`PINS` in `search-options.js` puts them first for current-role and years-of-experience questions (prompt rule 9).
+Revision 15: the recruiter FAQ (`src/content/faq.json`, owner-reviewed, many phrasings per entry; the build stops if an
+answer holds a number its `from` sources don't), meaning search (`gemini-embedding-001` vectors in `corpus.json`, fused with
+BM25; `vectors.js`, `embed.ts`) and agentic search (Gemini's `search` tool, at most 2 rounds, passages numbered on from
+[C13]; `providers/gemini.ts`). Prompt rule 10: read casual wording for its meaning; general knowledge explains terms, never
+facts about Shivansh. The corpus build needs the Gemini key for embeddings (`worker/.dev.vars`). Free tier: 1,000 embed
+requests a day (each text counts; shared with the live Worker's query embeddings); a full corpus is about 850. A per-day 429
+pauses the build (exit code 2, cache kept, `corpus.json` untouched): rerun after the reset. Details in `worker/README.md`.
+After changing `status.json`, `faq.json`, the CV or a repo SHA: `npm run ai:index`, then `npx wrangler deploy` in
+`worker/` (a push to `main` deploys only the site, not the Worker). Eval: `node ai/eval/retrieval.mjs --vectors`.
 
 ## Stack notes
 

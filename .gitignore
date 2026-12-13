@@ -8,3 +8,7 @@ shots
 .wrangler
 
 media-src
+
+# Embedding cache for npm run ai:index (vectors of chunks already embedded, so a stopped build resumes)
+ai/corpus/.embed-cache.json
+ai/corpus/.index.lock

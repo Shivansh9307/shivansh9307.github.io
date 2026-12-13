@@ -1,7 +1,8 @@
 export type Turn = { q: string; a: string };
-export type GenerateInput = { system: string; user: string; history: Turn[] };
-/** `model` is the id that actually answered (a "best available" entry may try several). */
-export type GenerateResult = { text: string; usd: number; model: string };
+/** `search` (Gemini only): runs the model's search queries and returns the new passages, numbered on (agentic search). */
+export type GenerateInput = { system: string; user: string; history: Turn[]; search?: (queries: string[]) => Promise<string> };
+/** `model` is the id that actually answered (a "best available" entry may try several); `searches` the search rounds used. */
+export type GenerateResult = { text: string; usd: number; model: string; searches?: number };
 export interface Provider {
   generate(input: GenerateInput): Promise<GenerateResult>;
 }

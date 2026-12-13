@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { finalise, NO_EVIDENCE, UNVERIFIED } from "../src/check.ts";
+import { digitise, finalise, NO_EVIDENCE, UNVERIFIED } from "../src/check.ts";
 
 const p = (text: string, i: number) => ({ id: i, source: "S", path: "p.md", start: 1, end: 2, href: "h", label: "p.md:1-2", title: "t", text });
 const passages = [
@@ -45,6 +45,16 @@ test("number words from 13 to 99 become digits and are checked", () => {
   assert.equal(finalise("Thirty-one of thirty-one releases tie [C1].", passages).answer, "31 of 31 releases tie [1].");
   assert.equal(finalise("Thirty-two releases tie [C1].", passages).answer, UNVERIFIED);
   assert.equal(finalise("One release, then seven more [C1].", passages).answer, "One release, then seven more [1].");
+});
+
+test("number words from 100 to 999 become digits and are checked", () => {
+  // Seen from Flash-Lite on "How many DAX tests pass against SQL?": refused until hundreds were read.
+  assert.equal(finalise("One hundred and twenty-nine DAX tests tie [C1].", passages).answer, "129 DAX tests tie [1].");
+  assert.equal(finalise("One hundred twenty-nine of 129 DAX tests tie [C1].", passages).answer, "129 of 129 DAX tests tie [1].");
+  assert.equal(finalise("One hundred and thirty DAX tests tie [C1].", passages).answer, UNVERIFIED);
+  assert.equal(finalise("Two hundred and five tests tie [C1].", passages).answer, UNVERIFIED);
+  assert.equal(finalise("One hundred and twelve tests tie [C1].", passages).answer, UNVERIFIED);
+  assert.equal(digitise("Two hundred and five, one hundred twelve, nine hundred ninety-nine, one hundred, Thirty-one"), "205, 112, 999, 100, 31");
 });
 
 test("range and semicolon citations count; '14 percent' reads as '14%'", () => {

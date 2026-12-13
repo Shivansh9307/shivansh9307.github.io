@@ -55,8 +55,34 @@ const PINS = [
   ],
 ];
 
-/** Passage ids for a question, best first (shared by the Worker and the retrieval eval, so they can't drift). */
-export function rankIds(ms, question, previous = "", k = 12) {
+/** Reciprocal rank fusion: ids from several rankings, best first by the sum of 1 / (60 + rank). */
+export function fuseIds(lists, k = 12) {
+  const score = new Map();
+  for (const list of lists) list.forEach((id, r) => score.set(id, (score.get(id) ?? 0) + 1 / (60 + r)));
+  return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([id]) => id);
+}
+
+/** The word-matching (BM25) order: the full query interleaved with the topic focus. */
+function lexicalIds(ms, question, previous, k) {
+  const full = ms.search(expandQuery([previous, question].filter(Boolean).join(" "))).map((h) => h.id);
+  const words = topicWords(question); // the current question only, so a follow-up doesn't dilute the topic
+  if (!words.length || words.length > 4) return full.slice(0, k); // long questions are already specific
+  const focus = ms.search(words.join(" "), { combineWith: "AND" }).map((h) => h.id);
+  const syn = SYNONYMS.filter(([rx]) => rx.test(question)).map(([, w]) => w);
+  if (syn.length) focus.push(...ms.search(syn.join(" ")).map((h) => h.id));
+  const out = [];
+  for (let i = 0; out.length < k && (i < focus.length || i < full.length); i++)
+    for (const id of [focus[i], full[i]]) if (id !== undefined && !out.includes(id) && out.length < k) out.push(id);
+  return out;
+}
+
+/**
+ * Passage ids for a question, best first (shared by the Worker and the retrieval eval, so they can't drift). Pinned
+ * passages lead; then, with `vecIds` (the meaning-search order from vectors.js), the word and meaning rankings are fused,
+ * so "how many yrs of exp" or "is Shivansh a fresher?" find the timeline though they share no word with it. Without
+ * vectors (no key, or embedding failed) it is the word ranking alone, exactly as before.
+ */
+export function rankIds(ms, question, previous = "", k = 12, vecIds = null) {
   const pinned = [];
   for (const [rx, titles] of PINS)
     if (rx.test(question))
@@ -64,14 +90,6 @@ export function rankIds(ms, question, previous = "", k = 12) {
         const id = ms.search(t, { fields: ["title"], combineWith: "AND", prefix: false, fuzzy: false })[0]?.id;
         if (id !== undefined && !pinned.includes(id)) pinned.push(id);
       }
-  const full = ms.search(expandQuery([previous, question].filter(Boolean).join(" "))).map((h) => h.id);
-  const words = topicWords(question); // the current question only, so a follow-up doesn't dilute the topic
-  if (!words.length || words.length > 4) return [...pinned, ...full.filter((id) => !pinned.includes(id))].slice(0, k); // long questions are already specific
-  const focus = ms.search(words.join(" "), { combineWith: "AND" }).map((h) => h.id);
-  const syn = SYNONYMS.filter(([rx]) => rx.test(question)).map(([, w]) => w);
-  if (syn.length) focus.push(...ms.search(syn.join(" ")).map((h) => h.id));
-  const out = [...pinned];
-  for (let i = 0; out.length < k && (i < focus.length || i < full.length); i++)
-    for (const id of [focus[i], full[i]]) if (id !== undefined && !out.includes(id) && out.length < k) out.push(id);
-  return out;
+  const ranked = vecIds?.length ? fuseIds([lexicalIds(ms, question, previous, 30), vecIds], 30) : lexicalIds(ms, question, previous, k + pinned.length);
+  return [...pinned, ...ranked.filter((id) => !pinned.includes(id))].slice(0, k);
 }

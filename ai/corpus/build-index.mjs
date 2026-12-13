@@ -4,18 +4,36 @@
 //   node ai/corpus/build-index.mjs      -> worker/src/corpus.json (bundled into the Worker)
 //
 // Included: READMEs, docs and ADRs, DATA_LICENCES, the FIN DAX functions, the AGT authored skills,
-// requirement YAMLs and the committed REQ-003 report, src/content/cv.json and src/content/status.json (the owner's
-// current role and job search, as on LinkedIn; edited by hand).
+// requirement YAMLs and the committed REQ-003 report, src/content/cv.json, src/content/status.json (the owner's
+// current role and job search, as on LinkedIn; edited by hand) and src/content/faq.json (recruiter questions, each with
+// many phrasings, owner-reviewed; the build fails if an answer holds a number its sources don't).
+// Embeddings (revision 15): every chunk gets a gemini-embedding-001 vector for meaning search (worker/src/vectors.js).
+// The key is GEMINI_API_KEY, or worker/.dev.vars; vectors of unchanged chunks are reused from the last build.
 // Excluded: vendored skills, data files, CLAUDE.md / AGENTS.md style agent instructions, code.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import MiniSearch from "minisearch";
+import { createHash } from "node:crypto";
 import { SEARCH_OPTIONS } from "../../worker/src/search-options.js";
+import { EMBED_DIM, EMBED_MODEL, decodeVectors, encodeVectors, quantise } from "../../worker/src/vectors.js";
+import { embedTexts } from "../../worker/src/embed.ts";
+import { PAUSED, acquireLock, describeDelay, embedAll, writeAtomic } from "./embed-runner.mjs";
+import { numbersSupported } from "../../worker/src/check.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const { repos } = JSON.parse(readFileSync(resolve(root, "src/content/facts.json"), "utf8"));
 const out = resolve(root, "worker/src/corpus.json");
+
+// One build at a time: a second one would spend the same embedding quota twice and race on the cache.
+const lock = acquireLock(resolve(root, "ai/corpus/.index.lock"));
+if (!lock.ok) {
+  console.error(`ai:index: another build is running (pid ${lock.holder.pid}, started ${lock.holder.started}); not starting a second one.`);
+  process.exit(1);
+}
+const releaseLock = lock.release;
+process.on("exit", releaseLock);
+process.on("SIGINT", () => process.exit(130));
 
 const local = (k) => process.env[repos[k].env] || resolve(root, repos[k].local);
 const git = (k, args) => execFileSync("git", ["-C", local(k), ...args], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
@@ -139,10 +157,101 @@ cvChunk(
     (summaryYears ? `\nCV summary: ${summaryYears[0].toUpperCase()}${summaryYears.slice(1)}.` : ""),
 );
 
-const ms = new MiniSearch(SEARCH_OPTIONS);
-ms.addAll(chunks);
+// The recruiter FAQ: one chunk per entry, its phrasings in the title and text so word search matches casual wording too.
+// Each answer may only hold figures its sources hold (the Worker's own number check), or the build stops.
+const faq = JSON.parse(readFileSync(resolve(root, "src/content/faq.json"), "utf8"));
+const SOURCE_TEXT = { status: JSON.stringify(status), cv: JSON.stringify(cv), site: "" };
+const SOURCE_HREF = { status: status.source, cv: "/Shivansh_Chauhan_CV.pdf", site: "/#contact" };
+for (const f of faq) {
+  const unknown = f.from.filter((k) => !(k in SOURCE_TEXT));
+  if (unknown.length) throw new Error(`faq ${f.id}: unknown source ${unknown.join(", ")}`);
+  const check = numbersSupported(f.a, [{ text: f.from.map((k) => SOURCE_TEXT[k]).join("\n") }]);
+  if (!check.ok) throw new Error(`faq ${f.id}: ${check.missing.join(", ")} not in its sources (${f.from.join(", ")})`);
+  chunks.push({
+    id: chunks.length,
+    source: "FAQ",
+    path: "faq.json",
+    start: 0,
+    end: 0,
+    href: SOURCE_HREF[f.from[0]],
+    label: f.from[0] === "status" ? "LinkedIn" : f.from[0] === "site" ? "this page" : "CV",
+    title: `FAQ · ${f.q[0]}`,
+    text: `Questions: ${f.q.join(" / ")}\nAnswer: ${f.a}`,
+  });
+}
 
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ built: new Date().toISOString(), shas: Object.fromEntries(Object.entries(repos).map(([k, r]) => [k, r.sha])), chunks, index: ms.toJSON() }));
-const kb = Math.round(readFileSync(out).length / 1024);
-console.log(`ai:index: ${chunks.length} chunks from ${new Set(chunks.map((c) => c.path)).size} files -> worker/src/corpus.json (${kb} KB)`);
+// Meaning search: a vector per chunk. Unchanged chunks keep last build's vector, or the local cache's (both matched by a
+// hash of model, size and the text embedded), so nothing already embedded is embedded again. Embedding runs one request
+// at a time, paced, and pauses (exit code 2, corpus.json untouched, cache kept) when Google's daily quota or this run's
+// --budget is reached: run npm run ai:index again after the reset (Pacific midnight) to resume. See embed-runner.mjs.
+const embedText = (c) => `${c.title}\n${c.text}`.slice(0, 6000);
+const hash = (t) => createHash("sha256").update(`${EMBED_MODEL}|${EMBED_DIM}|${t}`).digest("hex").slice(0, 16);
+const key = process.env.GEMINI_API_KEY || readFileSync(resolve(root, "worker/.dev.vars"), { encoding: "utf8", flag: "a+" }).match(/^GEMINI_API_KEY=(.+)$/m)?.[1]?.trim();
+const budgetArg = process.argv.indexOf("--budget");
+// 800 by default leaves about 200 of the day's 1,000 embed requests for the live Worker's query embeddings.
+const budget = budgetArg > 0 ? Number(process.argv[budgetArg + 1]) : 800;
+let vectors = null;
+let pausedRun = false; // embedding paused: leave corpus.json as it is
+if (key) {
+  const prior = (() => {
+    try {
+      const dec = decodeVectors(JSON.parse(readFileSync(out, "utf8")).vectors);
+      return dec?.model === EMBED_MODEL && dec.dim === EMBED_DIM ? new Map(dec.hashes.map((h, i) => [h, dec.rows[i]])) : new Map();
+    } catch {
+      return new Map();
+    }
+  })();
+  const cacheFile = resolve(root, "ai/corpus/.embed-cache.json");
+  const cache = (() => {
+    try {
+      return JSON.parse(readFileSync(cacheFile, "utf8"));
+    } catch {
+      return {};
+    }
+  })();
+  const fromCache = (h) => (cache[h] ? Int8Array.from(atob(cache[h]), (ch) => (ch.charCodeAt(0) << 24) >> 24) : null);
+  const toCache = (row) => btoa(String.fromCharCode(...new Uint8Array(row.buffer, row.byteOffset, row.byteLength)));
+  const hashes = chunks.map((c) => hash(embedText(c)));
+  const rows = hashes.map((h) => prior.get(h) ?? fromCache(h));
+  const todo = rows.flatMap((r, i) => (r ? [] : [i]));
+  console.log(`ai:index: ${chunks.length - todo.length}/${chunks.length} vectors reused, ${todo.length} to embed (budget ${budget})`);
+  const { paused } = await embedAll({
+    todo,
+    budget,
+    textOf: (i) => embedText(chunks[i]),
+    embed: (texts) => embedTexts(key, texts, "RETRIEVAL_DOCUMENT", 60000),
+    onBatch: (batch, vecs) => {
+      batch.forEach((i, j) => {
+        rows[i] = quantise(vecs[j]);
+        cache[hashes[i]] = toCache(rows[i]);
+      });
+      writeAtomic(cacheFile, JSON.stringify(cache));
+    },
+  });
+  if (paused) {
+    const left = rows.filter((r) => !r).length;
+    if (paused.body && paused.reason !== "budget") console.log(paused.body);
+    const when = paused.retryDelayMs ? `; Google's quota resets in ${describeDelay(paused.retryDelayMs)}` : "";
+    console.log(
+      `ai:index: PAUSED (${paused.reason}: ${paused.detail})${when}.\n` +
+        `ai:index: ${chunks.length - left}/${chunks.length} vectors ready and cached; ${left} still to embed. corpus.json was not changed.\n` +
+        `ai:index: resume with: npm run ai:index${paused.reason === "quota" ? " (after the reset)" : ""}`,
+    );
+    // Not process.exit(): on Windows that can abort on fetch's open socket (a libuv assertion), losing the exit code.
+    process.exitCode = PAUSED;
+    pausedRun = true;
+  } else vectors = encodeVectors(rows, hashes);
+} else console.warn("ai:index: no GEMINI_API_KEY (env or worker/.dev.vars): built without vectors, so the Worker searches by words only");
+
+if (!pausedRun) {
+  const ms = new MiniSearch(SEARCH_OPTIONS);
+  ms.addAll(chunks);
+
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(
+    out,
+    JSON.stringify({ built: new Date().toISOString(), shas: Object.fromEntries(Object.entries(repos).map(([k, r]) => [k, r.sha])), chunks, index: ms.toJSON(), ...(vectors ? { vectors } : {}) }),
+  );
+  const kb = Math.round(readFileSync(out).length / 1024);
+  console.log(`ai:index: ${chunks.length} chunks (${faq.length} FAQ) from ${new Set(chunks.map((c) => c.path)).size} files${vectors ? ", with vectors" : ""} -> worker/src/corpus.json (${kb} KB)`);
+}

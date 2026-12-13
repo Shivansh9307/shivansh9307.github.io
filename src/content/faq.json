@@ -1,0 +1,74 @@
+[
+  {
+    "id": "current-role",
+    "q": ["What is Shivansh's current role?", "current job role", "current position", "current profile", "what does Shivansh do now", "is Shivansh working at the moment", "who is Shivansh's employer", "is Shivansh employed", "what is Shivansh doing these days"],
+    "a": "Since Jan 2025 Shivansh has been a self-employed Data & Business Intelligence Analyst, building end-to-end portfolio projects in Power BI, SQL and Python with the evidence committed: UK Group Finance Reporting and the Autonomous BI Engineering Agent. Shivansh's most recent employed role, Senior Analyst at HCLTech for Emirates Global Aluminium (EGA), ended in Dec 2023.",
+    "from": ["status", "cv"]
+  },
+  {
+    "id": "job-search",
+    "q": ["Is Shivansh looking for a job?", "open to work", "available for hire", "can I hire Shivansh", "is Shivansh open to contract work", "freelance or permanent", "job search", "is Shivansh available"],
+    "a": "Yes. Shivansh is actively looking for a permanent Data or BI Analyst role in the UK (London-based), and is open to contract work.",
+    "from": ["status"]
+  },
+  {
+    "id": "location",
+    "q": ["Where is Shivansh based?", "location", "which city does Shivansh live in", "is Shivansh in London", "UK based", "where is Shivansh located"],
+    "a": "Shivansh is based in London, UK, and is looking for a Data or BI Analyst role in the UK.",
+    "from": ["status"]
+  },
+  {
+    "id": "years",
+    "q": ["How many years of experience does Shivansh have?", "years of experience", "yrs of exp", "total experience", "how experienced is Shivansh", "is Shivansh a fresher", "how long has Shivansh worked in analytics", "seniority", "work experience"],
+    "a": "Over six years across product analytics, MIS and enterprise reporting, so Shivansh is not a fresher. The employed roles run from Jun 2016 (Accounts Executive, Meridian Associates) to Dec 2023 (Senior Analyst, HCLTech), followed by the MSc Business Analytics at Aston University (Jan 2024 – Jan 2025) and self-employed analytics work since Jan 2025.",
+    "from": ["cv", "status"]
+  },
+  {
+    "id": "hcltech",
+    "q": ["What did Shivansh do at HCLTech?", "most recent job", "last company", "previous employer", "work for Emirates Global Aluminium", "EGA", "Senior Analyst role"],
+    "a": "As Senior Analyst at HCLTech (Jan 2022 – Dec 2023), Shivansh did operational performance reporting for Emirates Global Aluminium (EGA), Dubai: a Power BI star-schema model adopted by executive leadership, an automated monthly management pack that cut manual reporting effort 30%, and analysis that cut repeat SLA breaches 15% quarter on quarter. Shivansh presented findings to 25+ stakeholders and mentored 3 junior BI and reporting analysts.",
+    "from": ["cv"]
+  },
+  {
+    "id": "earlier-roles",
+    "q": ["Where has Shivansh worked?", "work history", "previous companies", "employment history", "smallcase", "HDFC Life", "career history"],
+    "a": "Shivansh's employed roles, newest first: Senior Analyst, HCLTech (Jan 2022 – Dec 2023); Corporate Agency Manager (MIS & reporting), HDFC Life (Sep 2020 – Jan 2022); Analytics Associate, smallcase (Jul 2017 – Aug 2020); Accounts Executive, Meridian Associates (Jun 2016 – Jul 2017). There was also a Business Intelligence Analyst internship at Koru Green (Sep 2024 – Nov 2024) during the MSc.",
+    "from": ["cv"]
+  },
+  {
+    "id": "education",
+    "q": ["What did Shivansh study?", "education", "degree", "masters", "MSc", "which university", "qualifications", "when did Shivansh finish the masters", "graduation"],
+    "a": "MSc Business Analytics (Merit) at Aston University, Birmingham, UK (Jan 2024 – Jan 2025), with a dissertation on natural language processing for financial fraud detection. Before that, a BCom (Honours) in Commerce & Finance at Amity University, Lucknow, India (2013 – 2016).",
+    "from": ["cv"]
+  },
+  {
+    "id": "internship",
+    "q": ["Koru Green", "internship", "intern experience", "UK work experience", "Tableau work"],
+    "a": "Business Intelligence Analyst (Intern) at Koru Green, Sep 2024 – Nov 2024, remote in the UK: an unpaid virtual internship, part of the Aston Global Advantage module of the MSc, doing royalty and revenue analytics for a music and media business. Shivansh built four Tableau dashboards for the Managing Director and found a 7.5% revenue understatement risk.",
+    "from": ["cv"]
+  },
+  {
+    "id": "projects",
+    "q": ["What projects has Shivansh built?", "portfolio projects", "show me the work", "GitHub projects", "case studies"],
+    "a": "Two current projects, each with its evidence committed. UK Group Finance Reporting: UK central government reported as a corporate group, on 31 HM Treasury OSCAR II releases (real public data, Open Government Licence). The Autonomous BI Engineering Agent: an agent workflow that builds a Power BI model and report from a YAML contract and must pass eight verification gates (synthetic data).",
+    "from": ["cv"]
+  },
+  {
+    "id": "data-real",
+    "q": ["Is the data real?", "real or synthetic data", "is it dummy data", "where does the data come from"],
+    "a": "UK Group Finance Reporting uses real public data: 31 HM Treasury OSCAR II releases under the Open Government Licence. The Autonomous BI Engineering Agent uses synthetic data.",
+    "from": ["cv"]
+  },
+  {
+    "id": "tools",
+    "q": ["What tools does Shivansh use?", "tech stack", "skills", "does Shivansh know Power BI", "SQL", "Python", "software"],
+    "a": "Power BI (DAX, Power Query, RLS, semantic modelling, star schema, TMDL/PBIP/PBIR), Tabular Editor 2, DAX Studio, SSAS Tabular, Microsoft Fabric, Tableau and Advanced Excel; SQL (SQL Server 2022/T-SQL, PostgreSQL, DuckDB), Python (pandas), PowerShell, Git and GitHub Actions CI.",
+    "from": ["cv"]
+  },
+  {
+    "id": "contact",
+    "q": ["How can I contact Shivansh?", "email", "get in touch", "LinkedIn", "phone number", "download the CV"],
+    "a": "The Contact section at the end of this page has Shivansh's email, LinkedIn and GitHub, and the CV button at the top of the page downloads the CV.",
+    "from": ["site"]
+  }
+]
