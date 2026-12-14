@@ -154,3 +154,17 @@ credential missing from the list is not held. The guard lets an answer repeat an
 hold DP-600") without the code's digits counting as a figure.
 `node ai/eval/retrieval.mjs --vectors` checks retrieval for the eval questions and the casual phrasings in
 `ai/eval/paraphrases.json`; `node ai/eval/run.mjs --set paraphrases --limit 15 --no-judge` runs them through the model.
+
+## AI questions (revision 16)
+- **Sources.**
+  - `src/content/ai.json` is the owner's reviewed statement of AI tools and guardrails, how this assistant was built, and the other projects. Its tools list is not complete. The corpus builder turns it into three "Profile" passages, and `PINS` puts them first for AI words.
+  - The READMEs of four more repos are indexed at pinned SHAs (`hal`, `mcp`, `atl`, `rag` in `facts.json`; clones via `HAL_REPO`, `MCP_REPO`, `ATL_REPO`, `RAG_REPO`). Only the two case studies' READMEs get the ranking boost.
+- **Prompt.** Rule 6's scope covers the profile, every project and this assistant. Rule 12 governs AI answers:
+  - Never say Shivansh lacks a tool no passage names.
+  - Never link a Profile tool to a project whose own passage doesn't name it.
+  - Where no source says whether a project was built with AI, say so; neither claim nor deny it.
+  - The answers come from Gemini; Claude Code and Google Antigravity are what the assistant was built with.
+- **Evals.** Items may carry `exclude`: terms a correct answer must never contain. For example, adv-08 must not answer "does not use" LangChain, and adv-02 must not say Shivansh ran Snowflake or "has not run" it.
+  - `node ai/eval/run.mjs --cat adversarial --repeat 5 --no-judge` runs each adversarial item 5 times and reports a pass rate per item (`report-adversarial-x5.md`). Compare rates, not single runs. An excluded phrase is not counted when "not mention", "not say", "not cover" or "not state" comes before it in the same sentence with no "but" or "however" between (`ai/eval/grade.mjs`, shared with `run.mjs`). `node ai/eval/regrade.mjs <report.md> [--questions <file>] [--legacy] [--write]` re-grades a saved report offline.
+  - Known issue (predates revision 16): cert-03 "Does he hold the DP-600?" sometimes gets "Shivansh does not currently hold any professional certifications" without the exam name, failing its required term. Correct and cited; not fixed.
+  - `--ids` and `--file` select items or another questions file.

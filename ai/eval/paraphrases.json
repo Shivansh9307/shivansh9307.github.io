@@ -42,5 +42,11 @@
   {"id":"cert-01","q":"pl300?","want":["FAQ · Does Shivansh have any certifications?"]},
   {"id":"cert-02","q":"any certs","want":["FAQ · Does Shivansh have any certifications?"]},
   {"id":"cert-03","q":"is he certified in power bi","want":["FAQ · Does Shivansh have any certifications?"]},
-  {"id":"cert-04","q":"has shivansh passed any microsoft exams","want":["FAQ · Does Shivansh have any certifications?"]}
+  {"id":"cert-04","q":"has shivansh passed any microsoft exams","want":["FAQ · Does Shivansh have any certifications?"]},
+  {"id":"ai-p1","q":"does he know genai","want":["Profile · AI and agentic tools","FAQ · What AI skills does Shivansh have?"]},
+  {"id":"ai-p2","q":"any copilot exp","want":["Profile · AI and agentic tools","FAQ · What AI skills does Shivansh have?"]},
+  {"id":"ai-p3","q":"how do u stop the ai making stuff up","want":["Profile · AI guardrails","FAQ · How does Shivansh stop AI from hallucinating?"]},
+  {"id":"ai-p4","q":"how was this bot built","want":["Profile · This Ask AI assistant","FAQ · How was this Ask AI built?"]},
+  {"id":"ai-p5","q":"has he worked with mcp servers","want":["Profile · AI and agentic tools","FAQ · What AI skills does Shivansh have?","F1 Evolution"]},
+  {"id":"ai-p6","q":"llm projects?","want":["Profile · AI and agentic tools","FAQ · What AI projects has Shivansh built?"]}
 ]

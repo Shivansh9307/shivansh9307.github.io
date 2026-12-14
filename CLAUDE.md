@@ -100,6 +100,18 @@ Certifications: `status.json` `certifications` is the owner's complete list (non
 in `search-options.js`), and prompt rule 11 answers a missing credential with a cited "no". The rule covers credentials only: an
 unmentioned tool is still refused. `check.ts` lets an answer echo an exam code the visitor typed. Keep the list current when a
 certification is booked or passed.
+Revision 16 (AI questions):
+- **Sources.**
+  - `src/content/ai.json` is the owner's own reviewed statement of AI tools, guardrails, how Ask was built, and the other projects. It is incomplete by design.
+  - It becomes three "Profile" passages (`build-index.mjs`). They are pinned for AI words (`PINS` in `search-options.js`): never a bare "agent"/"agents", no "prompt", no "ai" after "to".
+  - `faq.json` source `ai` checks FAQ figures against it. An FAQ entry may set its own `href`.
+  - Write it with "Shivansh", never "you"/"your". Tie a tool to a project only when that project's pinned README says so: Halcyon is never linked to Data Goblins or agent skills, and UK Group Finance is neither claimed nor denied as AI-built.
+- **README-only repos.** Four more repos are indexed as README only, at pinned SHAs in `facts.json`: `hal` (Halcyon FP&A, `HAL_REPO`), `mcp` (Power BI MCP vs Claude dashboards, `MCP_REPO`), `atl` (Atlas Analytics, `ATL_REPO`) and `rag` (RAG document chat, `RAG_REPO`).
+  - Only the two case studies' READMEs get the ranking boost.
+  - Ask may quote Atlas figures from its cited README. Site copy still doesn't repeat the Atlas graphic's counts.
+  - A missing local clone of **any** repo makes check-facts skip **all** checks, so keep all six clones on the build machine.
+- **Prompt.** Rule 12 covers AI questions: the tools list is not complete, so a tool no passage names is never one Shivansh "doesn't use". Profile tools are never linked to a project whose passage doesn't name them. Ask's answers come from Gemini.
+- **Evals.** `run.mjs` items may carry `exclude` (terms a correct answer must never contain). `--cat`, `--ids`, `--file` and `--repeat N` run a subset N times, with a per-item pass rate. Compare adversarial items over 5 runs, not 1: single runs flip. An excluded phrase doesn't count after "not mention/say/cover/state" in the same sentence with no "but"/"however" between (`grade.mjs`); still read every failure by hand. `regrade.mjs <report>` re-grades saved answers offline. `--save <file.jsonl>` keeps each answer as it arrives; at Google's daily limit `run.mjs` stops, writes the partial report and exits 2, and the same command resumes. Known issue, older than revision 16: cert-03 (DP-600) sometimes answers "no certifications" without naming the exam (4/5 before, 3/5 after); correct and cited, not fixed.
 
 ## Stack notes
 

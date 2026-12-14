@@ -41,6 +41,8 @@ items.forEach((it, n) => {
 console.log(`retrieval: ${hit}/${items.length} answerable questions have every required term in the top 12\n`);
 
 const para = load("paraphrases.json");
+// Free tier embeds at most 100 texts a minute, and the two sets together are over that: wait out the minute.
+if (vecs && items.length + para.length > 100) await new Promise((r) => setTimeout(r, 61_000));
 const pv = await embedAll(para.map((i) => i.q));
 let phit = 0;
 para.forEach((it, n) => {

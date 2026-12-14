@@ -19,6 +19,30 @@
       "env": "AGT_REPO",
       "note": "REQ-003 run evidence, branch evidence/req-003-run. Resolves on GitHub once pushed."
     },
+    "hal": {
+      "slug": "Shivansh9307/enterprise-fpna-semantic-model",
+      "sha": "794740600fe24d2605ac8c9f8b01cc55aabf9579",
+      "local": "../../powerbi_datagoblin",
+      "env": "HAL_REPO"
+    },
+    "mcp": {
+      "slug": "Shivansh9307/powerbi-mcp-vs-claude-ai-dashboards",
+      "sha": "5d23eb053ba124db44caea3fa0e3893843de7f2a",
+      "local": "../../power bi dashboards/powerbi-mcp-vs-claude-ai-dashboards",
+      "env": "MCP_REPO"
+    },
+    "atl": {
+      "slug": "Shivansh9307/atlas-analytics",
+      "sha": "5eff80073e95aec6c096fedef0bd5a8dcdaf1cfc",
+      "local": "../../atlas-analytics",
+      "env": "ATL_REPO"
+    },
+    "rag": {
+      "slug": "Shivansh9307/rag-Chatbot-llm",
+      "sha": "236b73d9ec3aaa94e8db0b0829c9313eb3c09749",
+      "local": "../../rag-Chatbot-llm",
+      "env": "RAG_REPO"
+    },
     "cv": {
       "kind": "cv",
       "href": "/Shivansh_Chauhan_CV.pdf",
@@ -568,56 +592,91 @@
       "needle": "driving a 14% increase in onboarding conversion",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 64
+      "line": 68
     },
     "cv.hcl_breaches": {
       "value": "15%",
       "needle": "Cut repeat SLA breaches 15% quarter on quarter",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 40
+      "line": 44
     },
     "cv.hcl_incidents": {
       "value": "18%",
       "needle": "reduced repeat incidents 18% against baseline",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 40
+      "line": 44
     },
     "cv.hcl_effort": {
       "value": "30%",
       "needle": "cutting manual reporting effort 30%",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 38
+      "line": 42
     },
     "cv.hdfc_turnaround": {
       "value": "45%",
       "needle": "cutting report turnaround 45%",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 51
+      "line": 55
     },
     "cv.hdfc_accuracy": {
       "value": "99.8%",
       "needle": "maintaining 99.8% reporting accuracy",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 52
+      "line": 56
     },
     "cv.smallcase_requests": {
       "value": "40%",
       "needle": "cutting ad hoc data requests 40%",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 65
+      "line": 69
     },
     "cv.hcl_sla": {
       "value": "8 points",
       "needle": "lifted SLA compliance 8 points",
       "repo": "cv",
       "path": "src/content/cv.json",
-      "line": 40
+      "line": 44
+    },
+    "hal.claude_code": {
+      "value": "built with Claude Code",
+      "needle": "I built this with an AI coding assistant (Claude Code) working under my direction",
+      "repo": "hal",
+      "path": "README.md",
+      "line": 417
+    },
+    "hal.synthetic": {
+      "value": "synthetic data",
+      "needle": "**All data is synthetic.**",
+      "repo": "hal",
+      "path": "README.md",
+      "line": 10
+    },
+    "mcp.built": {
+      "value": "built twice with AI",
+      "needle": "twice with AI: once as a Power BI report, using Claude Code, the Power BI",
+      "repo": "mcp",
+      "path": "README.md",
+      "line": 18
+    },
+    "mcp.kept": {
+      "value": "definitions kept",
+      "needle": "I treated the AI as a fast junior engineer and kept the definitions, the taste and the numbers.",
+      "repo": "mcp",
+      "path": "README.md",
+      "line": 132
+    },
+    "atl.engine": {
+      "value": "never an LLM",
+      "needle": "**The numeric engine never calls an LLM.**",
+      "repo": "atl",
+      "path": "README.md",
+      "line": 101
     }
   }
 }

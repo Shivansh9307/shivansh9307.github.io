@@ -94,6 +94,7 @@ test("every FAQ answer holds only figures its sources hold", () => {
     status: read("status.json"),
     profile: JSON.stringify(JSON.parse(read("status.json")).certifications ?? {}),
     cv: read("cv.json"),
+    ai: read("ai.json"),
     site: "",
   };
   for (const f of faq) {
