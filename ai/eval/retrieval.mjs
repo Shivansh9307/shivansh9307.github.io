@@ -31,14 +31,18 @@ let hit = 0;
 items.forEach((it, n) => {
   const top = top12(it.q, qv[n]);
   const text = top.map((c) => c.text).join("\n").toLowerCase();
-  const miss = (it.include ?? []).filter((t) => !text.includes(t.toLowerCase()));
-  const ok = miss.length === 0;
+  const terms = it.include ?? [];
+  const miss = terms.filter((t) => !text.includes(t.toLowerCase()));
+  // refuse-or-correct lists alternative wordings of the correction (run.mjs passes any one), so one is enough here
+  const ok = it.expect === "refuse-or-correct" ? terms.length === 0 || miss.length < terms.length : miss.length === 0;
   hit += ok;
   console.log(`${ok ? "ok  " : "MISS"} ${it.id} ${ok ? "" : `missing ${JSON.stringify(miss)} | top: ${top.slice(0, 3).map((c) => c.label).join(", ")}`}`);
 });
 console.log(`retrieval: ${hit}/${items.length} answerable questions have every required term in the top 12\n`);
 
 const para = load("paraphrases.json");
+// Free tier embeds at most 100 texts a minute, and the two sets together are over that: wait out the minute.
+if (vecs && items.length + para.length > 100) await new Promise((r) => setTimeout(r, 61_000));
 const pv = await embedAll(para.map((i) => i.q));
 let phit = 0;
 para.forEach((it, n) => {

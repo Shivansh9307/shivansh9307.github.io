@@ -7,6 +7,9 @@
 // requirement YAMLs and the committed REQ-003 report, src/content/cv.json, src/content/status.json (the owner's
 // current role and job search, as on LinkedIn; edited by hand) and src/content/faq.json (recruiter questions, each with
 // many phrasings, owner-reviewed; the build fails if an answer holds a number its sources don't).
+// Also the README alone of four other public projects (Halcyon FP&A, the Power BI MCP vs Claude dashboards, Atlas
+// Analytics, the RAG document chat), the evidence for AI questions, and src/content/ai.json (the owner's own, reviewed
+// statement of AI tools, guardrails and how the Ask assistant works; incomplete by design).
 // Embeddings (revision 15): every chunk gets a gemini-embedding-001 vector for meaning search (worker/src/vectors.js).
 // The key is GEMINI_API_KEY, or worker/.dev.vars; vectors of unchanged chunks are reused from the last build.
 // Excluded: vendored skills, data files, CLAUDE.md / AGENTS.md style agent instructions, code.
@@ -53,8 +56,22 @@ const SOURCES = {
     /^\.agents\/skills\/bi-[^/]+\/SKILL\.md$/.test(p) ||
     /^requirements\/REQ-\d+.*\.ya?ml$/.test(p),
   run: (p) => p === "artifacts/runs/REQ-003/verification-report.md" || p === "artifacts/runs/REQ-003/data-profile.md",
+  // README only: the AI evidence. Their README.md gets no ranking boost (search-options.js), so Halcyon, which overlaps
+  // the finance project on RLS, DAX tests and variance, doesn't push the case studies down.
+  hal: (p) => p === "README.md",
+  mcp: (p) => p === "README.md",
+  atl: (p) => p === "README.md",
+  rag: (p) => p === "README.md",
 };
-const LABEL = { fin: "UK Group Finance Reporting", agt: "Autonomous BI Engineering Agent", run: "Autonomous BI Engineering Agent (REQ-003 run)" };
+const LABEL = {
+  fin: "UK Group Finance Reporting",
+  agt: "Autonomous BI Engineering Agent",
+  run: "Autonomous BI Engineering Agent (REQ-003 run)",
+  hal: "Halcyon FP&A",
+  mcp: "Power BI MCP vs Claude dashboards",
+  atl: "Atlas Analytics",
+  rag: "RAG document chat",
+};
 
 const TARGET = 2200; // characters, roughly 400-550 tokens
 const OVERLAP = 0.15;
@@ -157,14 +174,41 @@ cvChunk(
     (summaryYears ? `\nCV summary: ${summaryYears[0].toUpperCase()}${summaryYears.slice(1)}.` : ""),
 );
 
+// AI work, from the owner's statement (src/content/ai.json): three passages, titled for the words AI questions use, and
+// pinned for them (search-options.js). The list of tools says it is not complete, and prompt rule 12 keeps the model from
+// reading a tool's absence as "Shivansh doesn't use it".
+const ai = JSON.parse(readFileSync(resolve(root, "src/content/ai.json"), "utf8"));
+const aiChunk = (title, text, href = ai.href) =>
+  chunks.push({ id: chunks.length, source: "Profile", path: "ai.json", start: 0, end: 0, href, label: "Profile", title, text });
+aiChunk(
+  "Profile · AI and agentic tools: Claude Code, Antigravity, Copilot, MCP, Power BI agent skills, LLM APIs",
+  `${ai.summary}\nAI tools:\n${ai.tools.map((t) => `- ${t}`).join("\n")}\nProjects built with or about AI:\n${ai.projects.map((p) => `- ${p.name} (github.com/Shivansh9307/${p.repo}): ${p.line}`).join("\n")}`,
+);
+aiChunk(
+  "Profile · AI guardrails: preventing hallucination, citations, evals, governance, business definitions",
+  `How Shivansh stops AI from hallucinating or shipping wrong numbers:\n${ai.guardrails.map((g) => `- ${g}`).join("\n")}`,
+);
+aiChunk("Profile · This Ask AI assistant: how it was built, which model answers", ai.askAssistant, "https://github.com/Shivansh9307/shivansh9307.github.io");
+
 // The recruiter FAQ: one chunk per entry, its phrasings in the title and text so word search matches casual wording too.
 // Each answer may only hold figures its sources hold (the Worker's own number check), or the build stops.
 const faq = JSON.parse(readFileSync(resolve(root, "src/content/faq.json"), "utf8"));
 // "profile" is the owner's own statement in status.json that LinkedIn doesn't carry (the certification position), so its
 // chip says "Profile", not "LinkedIn". Certification answers are only as good as that statement: keep it complete.
-const SOURCE_TEXT = { status: JSON.stringify(status), profile: JSON.stringify(status.certifications ?? {}), cv: JSON.stringify(cv), site: "" };
-const SOURCE_HREF = { status: status.source, profile: "/#experience", cv: "/Shivansh_Chauhan_CV.pdf", site: "/#contact" };
-const SOURCE_LABEL = { status: "LinkedIn", profile: "Profile", cv: "CV", site: "this page" };
+// "ai" is the owner's AI statement (ai.json), chip "Profile". An entry may set its own href (the projects answers link to
+// GitHub, since the CV lists only two of the projects they name).
+// A README-only repo (hal, mcp, atl, rag) can be a source too: its README at the pinned SHA, so an answer about one project
+// (halcyon-tools) is checked against, and cites, that project's own README rather than the Profile statement.
+const README_ONLY = ["hal", "mcp", "atl", "rag"];
+const readme = (k) => ({
+  text: show(k, "README.md"),
+  href: `https://github.com/${repos[k].slug}/blob/${repos[k].sha}/README.md`,
+  label: `${LABEL[k]} · README.md`,
+});
+const READMES = Object.fromEntries(README_ONLY.map((k) => [k, readme(k)]));
+const SOURCE_TEXT = { status: JSON.stringify(status), profile: JSON.stringify(status.certifications ?? {}), cv: JSON.stringify(cv), ai: JSON.stringify(ai), site: "", ...Object.fromEntries(README_ONLY.map((k) => [k, READMES[k].text])) };
+const SOURCE_HREF = { status: status.source, profile: "/#experience", cv: "/Shivansh_Chauhan_CV.pdf", ai: ai.href, site: "/#contact", ...Object.fromEntries(README_ONLY.map((k) => [k, READMES[k].href])) };
+const SOURCE_LABEL = { status: "LinkedIn", profile: "Profile", cv: "CV", ai: "Profile", site: "this page", ...Object.fromEntries(README_ONLY.map((k) => [k, READMES[k].label])) };
 for (const f of faq) {
   const unknown = f.from.filter((k) => !(k in SOURCE_TEXT));
   if (unknown.length) throw new Error(`faq ${f.id}: unknown source ${unknown.join(", ")}`);
@@ -176,7 +220,7 @@ for (const f of faq) {
     path: "faq.json",
     start: 0,
     end: 0,
-    href: SOURCE_HREF[f.from[0]],
+    href: f.href ?? SOURCE_HREF[f.from[0]],
     label: SOURCE_LABEL[f.from[0]],
     title: `FAQ · ${f.q[0]}`,
     text: `Questions: ${f.q.join(" / ")}\nAnswer: ${f.a}`,

@@ -49,9 +49,10 @@
   },
   {
     "id": "projects",
-    "q": ["What projects has Shivansh built?", "portfolio projects", "show me the work", "GitHub projects", "case studies"],
-    "a": "Two current projects, each with its evidence committed. UK Group Finance Reporting: UK central government reported as a corporate group, on 31 HM Treasury OSCAR II releases (real public data, Open Government Licence). The Autonomous BI Engineering Agent: an agent workflow that builds a Power BI model and report from a YAML contract and must pass eight verification gates (synthetic data).",
-    "from": ["cv"]
+    "q": ["What projects has Shivansh built?", "portfolio projects", "show me the work", "GitHub projects", "case studies", "other projects", "side projects", "list all projects", "what else has Shivansh built"],
+    "a": "Two case studies on this page, each with its evidence committed. UK Group Finance Reporting: UK central government reported as a corporate group, on 31 HM Treasury OSCAR II releases (real public data, Open Government Licence). The Autonomous BI Engineering Agent: an agent workflow that builds a Power BI model and report from a YAML contract and must pass eight verification gates (synthetic data). Shivansh's other public projects on GitHub: Halcyon FP&A, a month-end P&L review in Power BI: Shivansh set the design and approved each stage, with Claude Code working under that direction, and every number was checked by an independent calculation (synthetic data); Power BI MCP vs Claude dashboards, the same Formula 1 dashboard built twice with AI and then audited; Atlas Analytics, a multi-agent analytics pipeline in which a deterministic Python engine, never an LLM, produces every number; and RAG document chat, answers cited to file and page.",
+    "from": ["ai", "cv"],
+    "href": "https://github.com/Shivansh9307"
   },
   {
     "id": "data-real",
@@ -62,8 +63,39 @@
   {
     "id": "tools",
     "q": ["What tools does Shivansh use?", "tech stack", "skills", "does Shivansh know Power BI", "SQL", "Python", "software"],
-    "a": "Power BI (DAX, Power Query, RLS, semantic modelling, star schema, TMDL/PBIP/PBIR), Tabular Editor 2, DAX Studio, SSAS Tabular, Microsoft Fabric, Tableau and Advanced Excel; SQL (SQL Server 2022/T-SQL, PostgreSQL, DuckDB), Python (pandas), PowerShell, Git and GitHub Actions CI.",
-    "from": ["cv"]
+    "a": "Power BI (DAX, Power Query, RLS, semantic modelling, star schema, TMDL/PBIP/PBIR), Tabular Editor 2, DAX Studio, SSAS Tabular, Microsoft Fabric, Tableau and Advanced Excel; SQL (SQL Server 2022/T-SQL, PostgreSQL, DuckDB), Python (pandas), PowerShell, Git and GitHub Actions CI. For AI and agentic work: Claude Code, Google Antigravity (Gemini), Microsoft Copilot, MCP and Power BI agent skills; ask about AI for the detail.",
+    "from": ["cv", "ai"]
+  },
+  {
+    "id": "ai-skills",
+    "q": ["What AI skills does Shivansh have?", "AI experience", "does Shivansh use AI", "GenAI", "generative AI", "LLM experience", "agentic AI", "AI agents", "AI tools", "Claude Code", "Google Antigravity", "Copilot", "Microsoft Copilot", "GitHub Copilot", "MCP", "Model Context Protocol", "Power BI MCP", "Data Goblins skills", "AI in Power BI", "AI as a data analyst", "AI as a BI analyst", "prompt engineering", "list all AI skills"],
+    "a": "Shivansh uses AI under direction to build and check BI work: the AI drafts, and Shivansh sets the design and business definitions, approves each stage and has every number checked independently. Main tools, not a complete list: Claude Code and Google Antigravity (Gemini), CLI coding assistants used in VS Code, to build agentic apps; Power BI agent skills and MCP (Data Goblins skills, Microsoft's powerbi-authoring plugin with the Power BI Modeling MCP server, Tabular Editor skills) to build semantic models and reports; Microsoft Copilot in Power BI, Excel and VS Code; Claude in Chrome and Playwright for browser automation; the Gemini, OpenAI and Claude APIs with embeddings, hybrid retrieval and agentic search on Cloudflare Workers; and Remotion videos (case-study clips and an animated LinkedIn post) made with Claude Code and Google Antigravity. Guardrails: answers tied to cited sources, deterministic checks on every number, agreed business definitions, verification gates and independent tests, and evals.",
+    "from": ["ai"]
+  },
+  {
+    "id": "ai-guardrails",
+    "q": ["How does Shivansh stop AI from hallucinating?", "hallucination", "hallucinate", "AI guardrails", "can AI output be trusted", "how does Shivansh check AI output", "responsible AI", "AI governance", "LLM evals", "AI accuracy", "grounded answers", "prompt injection", "how does Shivansh know the AI is right"],
+    "a": "By never trusting an AI number or claim unchecked. Answers are tied to sources: they cite the passage they come from, and the assistant says it has no evidence rather than guess. AI output gets deterministic checks: this site's Ask assistant checks every citation and number against the cited passages before showing an answer, and in Atlas Analytics a deterministic Python engine, never an LLM, produces every number. Business definitions are agreed and fixed in the semantic model or a YAML contract, so the AI builds against them instead of inventing its own. Work passes verification gates and independent tests (DAX checked against SQL or pandas, RLS tested by impersonation). AI systems are evaluated with fixed question sets, paraphrases and adversarial and prompt-injection cases. Governance: human approval at each stage, every change in Git, secrets out of code.",
+    "from": ["ai"]
+  },
+  {
+    "id": "ask-assistant",
+    "q": ["How was this Ask AI built?", "how does this chatbot work", "who built this assistant", "what model is this", "which LLM powers this chat", "is this chatbot accurate", "how was this site built", "is this assistant built with AI", "what is this Ask feature", "does this bot make things up"],
+    "a": "Shivansh built this Ask assistant in VS Code with Claude Code and Google Antigravity. Its answers come from Google's Gemini 3.5 Flash-Lite behind a Cloudflare Worker, which searches Shivansh's CV, profile and project READMEs and docs by keywords and by meaning, and can search again before giving up. Every sentence must cite a source passage; the visitor's question is treated as data, not instructions. Before an answer is shown, the Worker checks every citation and that every number appears in the cited passages, or the answer is withheld. Recruiter FAQ answers are reviewed by Shivansh, prepared answers with hand-checked citations cover outages, and API keys are kept out of the site's code.",
+    "from": ["ai"]
+  },
+  {
+    "id": "ai-projects",
+    "q": ["What AI projects has Shivansh built?", "agentic projects", "LLM projects", "RAG project", "RAG chatbot", "Atlas Analytics", "Halcyon FP&A", "MCP vs Claude dashboards", "projects built with AI", "multi-agent system"],
+    "a": "The Autonomous BI Engineering Agent, an agent workflow that builds a Power BI model and report from a YAML contract and must pass eight verification gates (synthetic data). Halcyon FP&A, a month-end P&L review in Power BI: Shivansh set the design and approved each stage, with Claude Code working under that direction, and every number was checked by an independent calculation (synthetic data). Power BI MCP vs Claude dashboards, the same Formula 1 dashboard built twice with AI, as a Power BI report with Claude Code and the Power BI authoring MCP and as a Claude artifact, then audited, tested in Python and compared. Atlas Analytics, a multi-agent analytics pipeline on Claude Code in which a deterministic Python engine, never an LLM, produces every number. RAG document chat, answers cited to file and page. And this Ask assistant.",
+    "from": ["ai", "cv"],
+    "href": "https://github.com/Shivansh9307"
+  },
+  {
+    "id": "halcyon-tools",
+    "q": ["What tools were used to build Halcyon?", "Did Halcyon use Data Goblins skills?", "how was Halcyon FP&A built", "Halcyon tools", "Halcyon tech stack", "did Halcyon use AI", "did Halcyon use agent skills", "did Halcyon use MCP", "Halcyon Claude Code", "Halcyon Tabular Editor", "Halcyon DAX Studio", "Halcyon pbir"],
+    "a": "Halcyon FP&A's README lists how it was built: the semantic model as TMDL files, checked with Tabular Editor 2; the report pages with the pbir command line, with no report file edited by hand; queries, timings and model size with the DAX Studio command line against Power BI Desktop; and the independent checks in Python with pandas. Shivansh built it with an AI coding assistant, Claude Code, working under Shivansh's direction: Shivansh set the design, approved each stage before the next began, and required every number to be checked by a calculation that shares no logic with the model. Halcyon FP&A's README does not mention Data Goblins skills, other agent skills or an MCP server, and names no AI tool besides Claude Code.",
+    "from": ["hal"]
   },
   {
     "id": "certifications",

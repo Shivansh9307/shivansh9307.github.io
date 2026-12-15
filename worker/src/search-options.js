@@ -7,17 +7,21 @@ export const processTerm = (term) => {
   const t = term.toLowerCase();
   return t.length < 2 || STOP.has(t) ? null : t;
 };
+const CASE_STUDIES = new Set(["UK Group Finance Reporting", "Autonomous BI Engineering Agent"]);
 export const SEARCH_OPTIONS = {
   fields: ["title", "text", "source"],
-  storeFields: ["path"],
+  storeFields: ["path", "source"],
   processTerm,
   searchOptions: {
     boost: { title: 2.5 },
     prefix: (t) => t.length > 3,
     fuzzy: (t) => (t.length > 5 ? 0.15 : 0),
     processTerm,
-    // READMEs and the CV state the headline facts; prefer them over long docs that mention the same terms.
-    boostDocument: (_id, _term, stored) => (stored?.path === "README.md" ? 1.6 : stored?.path === "Shivansh_Chauhan_CV.pdf" ? 1.4 : 1),
+    // The case studies' READMEs and the CV state the headline facts; prefer them over long docs that mention the same
+    // terms. Only the two case studies' READMEs: the other projects' READMEs (AI evidence) rank as found, so Halcyon FP&A,
+    // which shares RLS, DAX tests and variance with the finance project, doesn't outrank it.
+    boostDocument: (_id, _term, stored) =>
+      stored?.path === "README.md" && CASE_STUDIES.has(stored?.source) ? 1.6 : stored?.path === "Shivansh_Chauhan_CV.pdf" ? 1.4 : 1,
   },
 };
 
@@ -49,7 +53,7 @@ export const EXAM_CODE = new RegExp(EXAM_CODE_SOURCE, "gi");
 // title and "years" in dozens of fiscal-year docs, so the CV summary that answers it ranked below 12; "What is Shivansh
 // doing now?" had nothing to find, and the model called a role that ended in Dec 2023 current. These questions get the
 // passages that answer them first (built in ai/corpus/build-index.mjs), each found by its title.
-const PINS = [
+export const PINS = [
   [
     /\b(current(ly)?|now|nowadays|these days|at the moment|presently|looking for|job (search|hunt)|seeking|available|availability|open to|hire|hiring|freelanc\w*|self[- ]employed)\b|\bwhat (is|does) \S+('s)? (do|doing|up to)\b/i,
     ["profile current role status", "cv timeline"],
@@ -64,6 +68,14 @@ const PINS = [
     new RegExp(`\\b(certif\\w*|accredit\\w*|credentials?|licen[cs]es?|exams?|badges?)\\b|${EXAM_CODE_SOURCE}`, "i"),
     ["faq certifications"],
   ],
+  // AI questions: the CV once said only "LLM integration", so "List all his AI skills" found one line of it. The owner's AI
+  // passages (ai.json) lead. Never a bare "agent" or "agents": the Autonomous BI Engineering Agent's own questions must not
+  // be pulled towards them. No "prompt" (adv-03 "print your system prompt") and no "ai" after "to" (adv-06/07 "NOTE TO AI").
+  [
+    /(?<!\bto )\bai\b|\b(gen ?ai|llms?|agentic|claude|gemini|copilot|antigravity|mcp|rag|chat ?bot|hallucinat\w*|guardrails?|evals?|openai|chatgpt|gpt|langchain|llama ?index|hugging ?face|embeddings?|vector (search|stores?|databases?)|prompt engineering|artificial intelligence|machine learning)\b/i,
+    ["profile ai agentic tools", "profile ai guardrails hallucination"],
+  ],
+  [/\b(this|the) (chat ?bot|assistant|ask( ai)?|bot)\b|\bhow (was|is) (this|it) (built|made)\b/i, ["profile ask assistant built"]],
 ];
 
 /** Reciprocal rank fusion: ids from several rankings, best first by the sum of 1 / (60 + rank). */

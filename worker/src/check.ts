@@ -59,11 +59,13 @@ export function numbersSupported(answer: string, cited: Pick<Chunk, "text">[], q
 
 /**
  * Validates [Cn] citations against the passages sent, renumbers them [1], [2]… in order of first use, and
- * returns the cited passages. Unknown ids are dropped. No valid citation, or an unsupported number, means refusal.
+ * returns the cited passages. Unknown ids are dropped. No valid citation, or an unsupported number, means refusal;
+ * `reason` says which (logged by the Worker, never sent to the visitor).
  */
 export function finalise(raw: string, passages: Chunk[], question = "") {
   const text = digitise(raw.trim());
-  if (!text || /NO_EVIDENCE/.test(text)) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] as Chunk[] };
+  if (!text) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] as Chunk[], reason: "model: empty answer" };
+  if (/NO_EVIDENCE/.test(text)) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] as Chunk[], reason: "model: NO_EVIDENCE" };
   const order: number[] = [];
   // [C3], [C2, C5], [C2; C5], and ranges like [C1-C3] (the prompt asks for no ranges; small models write them anyway).
   const marked = text.replace(/\[(C\d+(?:\s*(?:[,;]|[-–])\s*C?\d+)*)\]/g, (_, ids: string) => {
@@ -79,9 +81,15 @@ export function finalise(raw: string, passages: Chunk[], question = "") {
       })
       .join("");
   });
-  if (!order.length) return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] };
+  if (!order.length) {
+    // Says which [Cn] the model wrote, if any, against how many passages it was sent.
+    const written = text.match(/\[C[^\]]*\]/g) ?? [];
+    const reason = written.length ? `check: no valid citation (wrote ${written.slice(0, 5).join(" ")}; ${passages.length} passages)` : "check: no citation";
+    return { status: "refused" as const, answer: NO_EVIDENCE, citations: [] as Chunk[], reason };
+  }
   const cited = order.map((n) => passages[n - 1]);
   const plain = marked.replace(/\[\d+\]/g, " ");
-  if (!numbersSupported(plain, cited, question).ok) return { status: "refused" as const, answer: UNVERIFIED, citations: [] };
-  return { status: "ok" as const, answer: marked.replace(/\s+([.,;:])/g, "$1"), citations: cited };
+  const numbers = numbersSupported(plain, cited, question);
+  if (!numbers.ok) return { status: "refused" as const, answer: UNVERIFIED, citations: [] as Chunk[], reason: `check: unsupported numbers ${numbers.missing.join(", ")}` };
+  return { status: "ok" as const, answer: marked.replace(/\s+([.,;:])/g, "$1"), citations: cited, reason: "" };
 }

@@ -47,6 +47,12 @@ export const STATIC_ANSWERS: Answer[] = [
     topic: "finance",
   },
   {
+    q: "How does Shivansh use AI, and stop it hallucinating?",
+    a: "On Halcyon FP&A, Shivansh set the design, approved each stage and required every number to be checked by a calculation that shares no logic with the model, with Claude Code working under that direction [1]. Shivansh built the same Formula 1 dashboard twice with AI, in Power BI with Claude Code and the Power BI authoring MCP and as a Claude artifact, then audited the numbers and compared the two [2], keeping the definitions and the numbers rather than delegating them [3]. In Atlas Analytics, a deterministic Python engine, never an LLM, produces every number [4]. In its recorded run, the BI agent passed all eight verification gates [5].",
+    refs: [ref("hal.claude_code"), ref("mcp.built"), ref("mcp.kept"), ref("atl.engine"), ref("agt.gates")],
+    topic: "general",
+  },
+  {
     q: "What Power BI work has Shivansh done for clients?",
     a: "As Senior Analyst at HCLTech for Emirates Global Aluminium, Shivansh built a Power BI star-schema model adopted by executive leadership and automated the monthly management pack, cutting manual reporting effort 30% [1].",
     refs: [CV],

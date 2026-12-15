@@ -230,7 +230,10 @@ export default {
       passages.push(...found);
       return found.length ? `New source passages:\n\n${passagesText(found, from)}` : "No new passages matched these queries.";
     };
-    if (!passages.length) return reply({ status: "refused", answer: "I don't have evidence for that in Shivansh's CV or repos.", citations: [] }, 200);
+    if (!passages.length) {
+      console.log("ask refused: no passages retrieved");
+      return reply({ status: "refused", answer: "I don't have evidence for that in Shivansh's CV or repos.", citations: [] }, 200);
+    }
 
     // Every request to Google is counted on the model and key it used; a model Google refuses for the day is remembered
     // with its stated limit (or today's count), so the panel shows it as used up and the chain skips it until the reset.
@@ -287,6 +290,8 @@ export default {
         await env.USAGE.put(`s:${month}`, spent.toFixed(4), { expirationTtl: 40 * 86400 });
       }
       const out = finalise(result.text, passages, question);
+      // The reason only, never the question or the answer text: visitors' questions stay out of the logs.
+      if (out.status === "refused") console.log(`ask refused: ${out.reason} (model ${result.model}, searches ${result.searches ?? 0})`);
       return reply(
         {
           status: out.status,

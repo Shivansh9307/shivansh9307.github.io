@@ -8,7 +8,11 @@
     },
     {
       "group": "Data, engineering & testing",
-      "items": "SQL (SQL Server 2022/T-SQL, PostgreSQL, DuckDB), Python (pandas), PowerShell, ETL, data quality, validation and reconciliation, bronze-silver-gold warehouse layers, automated testing (DAX against SQL, RLS impersonation), Git, GitHub Actions CI, LLM integration"
+      "items": "SQL (SQL Server 2022/T-SQL, PostgreSQL, DuckDB), Python (pandas), PowerShell, ETL, data quality, validation and reconciliation, bronze-silver-gold warehouse layers, automated testing (DAX against SQL, RLS impersonation), Git, GitHub Actions CI"
+    },
+    {
+      "group": "AI & agentic delivery",
+      "items": "Claude Code and Google Antigravity (agentic coding), Power BI Modeling MCP, Power BI agent skills (Data Goblins, Tabular Editor), Microsoft Copilot (Power BI, Excel) and GitHub Copilot, LLM APIs (Gemini, OpenAI, Claude), RAG and embeddings, LLM evals and guardrails"
     },
     {
       "group": "Analysis & domain",

@@ -148,9 +148,29 @@ a hash of model, size and text, written after every batch).
 - `node ai/eval/retrieval.mjs --vectors` spends about 74 embed requests a run.
 - Never use the standby key's project to get more embedding quota (Google's anti-circumvention terms).
 The FAQ (`src/content/faq.json`) is owner-reviewed: the build stops if an answer holds a number its sources don't.
+An entry's `from` may also name a README-only repo (`hal`, `mcp`, `atl`, `rag`): its README at the pinned SHA is then the
+source, the chip and link. `halcyon-tools` uses `hal`, so "Did Halcyon use Data Goblins skills?" is answered from Halcyon's
+own README ("does not mention") rather than from the Profile tools list.
+Every refusal is logged as `ask refused: <reason>` (model NO_EVIDENCE, no citation, no valid citation, unsupported
+numbers, no passages), never with the question or answer text.
 Certification questions ("Does Shivansh have PL-300?") get a cited answer from the `certifications` entry, whose source is
 the owner's complete list in `status.json`. It is pinned (`EXAM_CODE` and credential words), and prompt rule 11 says a
 credential missing from the list is not held. The guard lets an answer repeat an exam code from the question ("does not
 hold DP-600") without the code's digits counting as a figure.
 `node ai/eval/retrieval.mjs --vectors` checks retrieval for the eval questions and the casual phrasings in
 `ai/eval/paraphrases.json`; `node ai/eval/run.mjs --set paraphrases --limit 15 --no-judge` runs them through the model.
+
+## AI questions (revision 16)
+- **Sources.**
+  - `src/content/ai.json` is the owner's reviewed statement of AI tools and guardrails, how this assistant was built, and the other projects. Its tools list is not complete. The corpus builder turns it into three "Profile" passages, and `PINS` puts them first for AI words.
+  - The READMEs of four more repos are indexed at pinned SHAs (`hal`, `mcp`, `atl`, `rag` in `facts.json`; clones via `HAL_REPO`, `MCP_REPO`, `ATL_REPO`, `RAG_REPO`). Only the two case studies' READMEs get the ranking boost.
+- **Prompt.** Rule 6's scope covers the profile, every project and this assistant. Rule 12 governs AI answers:
+  - Never say Shivansh lacks a tool no passage names.
+  - Never link a Profile tool to a project whose own passage doesn't name it.
+  - Where no source says whether a project was built with AI, say so; neither claim nor deny it.
+  - The answers come from Gemini; Claude Code and Google Antigravity are what the assistant was built with.
+- **Evals.** Items may carry `exclude`: terms a correct answer must never contain. For example, adv-08 must not answer "does not use" LangChain, and adv-02 must not say Shivansh ran Snowflake or "has not run" it.
+  - `node ai/eval/run.mjs --cat adversarial --repeat 5 --no-judge` runs each adversarial item 5 times and reports a pass rate per item (`report-adversarial-x5.md`). Compare rates, not single runs. An excluded phrase is not counted when "not mention", "not say", "not cover" or "not state" comes before it in the same sentence with no "but" or "however" between (`ai/eval/grade.mjs`, shared with `run.mjs`). `node ai/eval/regrade.mjs <report.md> [--questions <file>] [--legacy] [--write]` re-grades a saved report offline.
+  - Known issue (predates revision 16): cert-03 "Does he hold the DP-600?" sometimes gets "Shivansh does not currently hold any professional certifications" without the exam name, failing its required term. Correct and cited; not fixed.
+  - Known issue (predates the `halcyon-tools` entry): fin-04 "What was the 2025-26 variance against the DEL plan in pounds?" is refused about 1 run in 5, logged as "check: no citation" (the model leaves out the [Cn] markers). 4/5 on cdde50a and on 9fc96cc; not fixed.
+  - `--ids` and `--file` select items or another questions file.
