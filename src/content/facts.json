@@ -19,6 +19,18 @@
       "env": "AGT_REPO",
       "note": "REQ-003 run evidence, branch evidence/req-003-run. Resolves on GitHub once pushed."
     },
+    "hal": {
+      "slug": "Shivansh9307/enterprise-fpna-semantic-model",
+      "sha": "794740600fe24d2605ac8c9f8b01cc55aabf9579",
+      "local": "../../powerbi_datagoblin",
+      "env": "HAL_REPO"
+    },
+    "mcp": {
+      "slug": "Shivansh9307/powerbi-mcp-vs-claude-ai-dashboards",
+      "sha": "5d23eb053ba124db44caea3fa0e3893843de7f2a",
+      "local": "../../power bi dashboards/powerbi-mcp-vs-claude-ai-dashboards",
+      "env": "MCP_REPO"
+    },
     "cv": {
       "kind": "cv",
       "href": "/Shivansh_Chauhan_CV.pdf",

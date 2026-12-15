@@ -1,7 +1,8 @@
 // Copies the finance report's page captures (src/content/reports.ts) from the finance repo at the commit pinned in
 // facts.json into src/assets/reports/, byte for byte, plus the two earlier-project previews from this repo's `main`
 // branch (the first Power BI page committed in each of those projects, as main cropped and resized it for its
-// report gallery). Re-run after moving `fin`'s SHA: `node scripts/reports.mjs`. check-facts verifies each report file
+// report gallery), plus the Halcyon and MCP Overview pages from their clones at their pinned SHAs. Re-run after moving
+// `fin`'s, `hal`'s or `mcp`'s SHA: `node scripts/reports.mjs`. check-facts verifies each report file
 // exists at the pinned commit; this script refuses to run without the clone rather than leave stale images.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,4 +32,23 @@ const arch = resolve(root, "src/assets/archive");
 mkdirSync(arch, { recursive: true });
 for (const a of ARCHIVE) writeFileSync(resolve(arch, `${a}.jpg`), blob(["-C", root, "show", `origin/main:src/assets/powerbi/${a}.jpg`]));
 
-console.log(`reports: ${files.length} pages at ${fin.sha.slice(0, 7)}, ${ARCHIVE.length} archive previews from origin/main`);
+// Newer earlier projects: each repo's committed Overview page, byte for byte, from its clone at the SHA pinned in
+// facts.json (hal, mcp). Re-run after moving either SHA.
+const PINNED = [
+  { key: "hal", path: "screenshots/overview.png", as: "halcyon-overview.png" },
+  { key: "mcp", path: "docs/images/after/01-overview.png", as: "f1-powerbi-overview.png" },
+];
+for (const p of PINNED) {
+  const r = repos[p.key];
+  const d = process.env[r.env] || resolve(root, r.local);
+  if (!existsSync(resolve(d, ".git"))) {
+    console.error(`reports: no local clone of ${r.slug} (set ${r.env})`);
+    process.exit(1);
+  }
+  writeFileSync(resolve(arch, p.as), blob(["-C", d, "show", `${r.sha}:${p.path}`]));
+}
+
+console.log(
+  `reports: ${files.length} pages at ${fin.sha.slice(0, 7)}, ${ARCHIVE.length} archive previews from origin/main, ` +
+    PINNED.map((p) => `${p.key} at ${repos[p.key].sha.slice(0, 7)}`).join(", "),
+);

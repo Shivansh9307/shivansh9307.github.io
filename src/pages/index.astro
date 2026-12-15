@@ -16,6 +16,8 @@ import { SPARKLE_SVG } from "../lib/sparkle";
 import { buildTimeline } from "../lib/timeline";
 import execSummary from "../assets/reports/01_executive_summary.png";
 import portrait from "../assets/portrait.jpg";
+import halcyonPage from "../assets/archive/halcyon-overview.png";
+import f1Page from "../assets/archive/f1-powerbi-overview.png";
 import northstarPage from "../assets/archive/northstar-1-executive-summary.jpg";
 import radarPage from "../assets/archive/radar-1-overview.jpg";
 import atlasPage from "../assets/archive/atlas-overview.jpg";
@@ -56,6 +58,8 @@ const HOW = [
 // both supplied by the owner. Shown on hover, fine pointers at ≥960px only. They carry no figures of ours: the Atlas
 // graphic's own counts are not in facts.json, so they are not repeated in any text here.
 const ARCHIVE = [
+  { name: "Halcyon FP&A", repo: "enterprise-fpna-semantic-model", preview: { src: halcyonPage, alt: "Halcyon FP&A's Power BI Overview page, on synthetic data, as committed in the repo" }, line: "A month-end P&L review in Power BI for a multi-entity software group: one currency, budget, forecast and constant-currency views, and row-level security by entity, built as a PBIP project on synthetic data." },
+  { name: "Power BI MCP vs Claude dashboards", repo: "powerbi-mcp-vs-claude-ai-dashboards", preview: { src: f1Page, alt: "The reviewed Power BI Overview page of the Formula 1 dashboard, as committed in the repo" }, line: "The same Formula 1 dashboard built twice with AI, as a Power BI report with Claude Code and the Power BI authoring MCP and as a Claude artifact, then audited, tested in Python and compared page by page." },
   { name: "Northstar", repo: "northstar-causal-demand-analytics", preview: { src: northstarPage, alt: "Northstar's Power BI executive summary page, on the synthetic estate, as committed in the repo" }, line: "Causal promotion analytics on a synthetic UK grocery estate: difference-in-differences, forecasting and inventory optimisation, in Python, DuckDB and Power BI." },
   { name: "Compliance Radar", repo: "compliance-radar", preview: { src: radarPage, alt: "Compliance Radar's Power BI overview page, as committed in the repo" }, line: "Compliance triage on UK Companies House data: a layered SQL pipeline, risk flags, LLM extraction and a Power BI dashboard." },
   { name: "Atlas Analytics", repo: "atlas-analytics", preview: { src: atlasPage, alt: "Atlas Analytics pipeline overview graphic" }, line: "Multi-agent analytics in which a deterministic Python engine, never an LLM, produces every number, with a provenance ledger and a gated pipeline." },
