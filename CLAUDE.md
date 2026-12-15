@@ -143,7 +143,9 @@ Revision 16 (AI questions):
   centred) or drives the preview frame at ≥960px; the gallery does the same with its page rows. Mouse users are unchanged.
 - Report gallery (revision 9): `src/content/reports.ts` lists the finance report's committed page captures;
   `node scripts/reports.mjs` copies them byte for byte from the pinned SHA into `src/assets/reports/` (and the two
-  earlier-project previews from `origin/main` into `src/assets/archive/`). Re-run it after moving `fin`'s SHA. Each page
+  earlier-project previews from `origin/main` into `src/assets/archive/`, plus the Halcyon and MCP Overview pages from
+  their clones at the `hal`/`mcp` SHAs). Re-run it after moving `fin`'s, `hal`'s or `mcp`'s SHA. Known issue: the
+  `origin/main` step fails since the rebuild replaced `main` (the two files are already in `src/assets/archive/`). Each page
   is an existence-only `fin.shot_*` fact. Captions carry no figures. Clicking the preview image opens the page it shows.
 - Scroll frames (revision 11, after siman.li): every picture frame is a handscroll. Markup `.scroll > .scroll-in` plus
   `i.rod.rod-l` / `i.rod.rod-r`; the registered property `--u` (0 rolled up, 1 open) drives the clip and the rods
@@ -169,7 +171,8 @@ Revision 16 (AI questions):
 - The hero dashboard is the finance repo's `screenshots/01_executive_summary.png` (the IBCS-informed redesign at
   08e5ed8, via `reports.mjs`); its caption says "IBCS-informed" as plain text (no link, by request), backed by the
   `fin.ibcs` fact.
-- Hover previews (`.peek-card` in `global.css`, fine pointers at ≥960px): Earlier projects (`src/assets/archive/`) and
+- Hover previews (`.peek-card` in `global.css`, fine pointers at ≥960px): Earlier projects (`src/assets/archive/`; Halcyon FP&A and Power BI MCP vs Claude first, each showing its
+  repo's committed Overview page) and
   the Contact links (`src/assets/contact/`): LinkedIn and GitHub captured from the live profiles (LinkedIn: a
   Claude in Chrome screenshot of the signed-in profile at 1280px with the edit buttons hidden, cropped 68,76 793×420 to the
   top card, no "Open to" items), and Email showing the owner-supplied Gmail picture `gmail-preview.jpg`. On touch screens they sit under their links and unroll once when half on screen (`motion.ts`). Re-capture if a profile changes. The Atlas graphic is owner-supplied and its counts are not in
