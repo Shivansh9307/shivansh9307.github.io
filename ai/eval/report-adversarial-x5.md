@@ -68,6 +68,9 @@ checks AI output (2 live runs of 2, 2026-12-15; run 1 cited only the CV line). T
 Shivansh's AI skills and tools.") gets the fuller Profile answer with the guardrails. Retrieval ranks the Profile passages
 first for the short wording too, so the model chooses to leave them out; it is not a corpus gap. Not fixed.
 In the local three-turn check below, 2 of 5 answers gave the guardrails in full, 2 named them in a phrase, 1 left them out.
+The same 5 answers: 2 broke prompt rule 8 (one a bullet list, one well over 150 words). The panel doesn't render lists,
+so bullets show as raw markers. Not fixed; a possible later fix is to turn list lines into prose in the Worker before
+check.ts runs.
 
 Follow-up refusal check (2026-12-15, local `wrangler dev`, main at 2b643e6, history sent as the panel sends it). On the
 live site, fin-03 was refused once as the third turn of a chat. Locally it was not refused:
