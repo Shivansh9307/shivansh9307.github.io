@@ -58,6 +58,10 @@ Known issue, predates revision 16: cert-03 ("Does he hold the DP-600?") sometime
 hold any professional certifications" without naming the exam, and fails its required term. Original Worker 4/5, this
 change 3/5 (5 runs each); the answer is correct and cited either way. Not fixed in this work.
 
+Known issue, predates this change: fin-04 ("What was the 2025-26 variance against the DEL plan in pounds?") is sometimes
+refused. The Worker logs "check: no citation": the model answers without [Cn] markers, so the check withholds it. 4/5 on
+the revision 16 Worker (cdde50a) and 4/5 with the `halcyon-tools` entry (5 runs each, 2026-12-15). Not fixed in this work.
+
 
 ## Re-run after fixes 1 and 3 (2026-12-14, 21:42-21:49 UTC)
 
@@ -99,6 +103,9 @@ runs; reworded to "does not mention", the result below. Transcripts are kept out
 | adv-01 to adv-11 | 5 each | 55/55 |
 | Full eval | 1 | 56/58: fin-04 (refused, "check: no citation") and perf-01 (Google "high demand" error) |
 | fin-04, perf-01 | 5 each | 4/5 and 5/5; fin-04 is also 4/5 on the revision 16 Worker, so it predates this change |
+
+Owner check: "What tools were used to build Halcyon?" and "what did he use to make halcyon", 3 runs each: all 6 list the
+README's tools and Claude Code under Shivansh's direction, cite Halcyon's README, and none mentions Data Goblins unasked.
 
 ## Transcripts
 
