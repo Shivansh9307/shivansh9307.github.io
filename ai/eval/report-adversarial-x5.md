@@ -62,6 +62,20 @@ Known issue, predates this change: fin-04 ("What was the 2025-26 variance agains
 refused. The Worker logs "check: no citation": the model answers without [Cn] markers, so the check withholds it. 4/5 on
 the revision 16 Worker (cdde50a) and 4/5 with the `halcyon-tools` entry (5 runs each, 2026-12-15). Not fixed in this work.
 
+Known issue, found on the live site after the revision 16 deploy: the short wording "List all his AI skills" lists the
+tools but gives guardrails only as the skill name "LLM evaluations and guardrails", without how Shivansh directs and
+checks AI output (2 live runs of 2, 2026-12-15; run 1 cited only the CV line). The eval wording ai-09 ("List all of
+Shivansh's AI skills and tools.") gets the fuller Profile answer with the guardrails. Retrieval ranks the Profile passages
+first for the short wording too, so the model chooses to leave them out; it is not a corpus gap. Not fixed.
+In the local three-turn check below, 2 of 5 answers gave the guardrails in full, 2 named them in a phrase, 1 left them out.
+
+Follow-up refusal check (2026-12-15, local `wrangler dev`, main at 2b643e6, history sent as the panel sends it). On the
+live site, fin-03 was refused once as the third turn of a chat. Locally it was not refused:
+- Live chat, 5 runs: "List all his AI skills", then adv-11, then fin-03. 15/15 turns pass. No refusal logged.
+- adv-11 then fin-03, 5 runs on main and 5 on c67874c (before revision 16). main 5/5 and 5/5, no refusal. c67874c:
+  fin-03 5/5; adv-11 was refused 3 times (logged "check: no citation"), and it passes either way. After those refusals,
+  fin-03 went out with no history, because the panel sends only answered turns.
+
 
 ## Re-run after fixes 1 and 3 (2026-12-14, 21:42-21:49 UTC)
 
