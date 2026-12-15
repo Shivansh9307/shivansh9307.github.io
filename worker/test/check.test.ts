@@ -30,6 +30,15 @@ test("NO_EVIDENCE from the model is a refusal", () => {
   assert.equal(finalise("NO_EVIDENCE", passages).status, "refused");
 });
 
+test("each refusal names its reason, for the Worker log", () => {
+  assert.equal(finalise("", passages).reason, "model: empty answer");
+  assert.equal(finalise("NO_EVIDENCE", passages).reason, "model: NO_EVIDENCE");
+  assert.equal(finalise("He is great at Power BI.", passages).reason, "check: no citation");
+  assert.equal(finalise("Something [C7].", passages).reason, "check: no valid citation (wrote [C7]; 3 passages)");
+  assert.equal(finalise("Cold queries averaged 13 ms [C2].", passages).reason, "check: unsupported numbers 13");
+  assert.equal(finalise("Cold queries averaged 17.5 ms [C2].", passages).reason, "");
+});
+
 test("a number not in the cited passages is blocked", () => {
   assert.equal(finalise("Cold queries averaged 13 ms [C2].", passages).answer, UNVERIFIED);
   assert.equal(finalise("The plan was £700bn [C3].", passages).answer, UNVERIFIED);

@@ -97,6 +97,11 @@ test("every FAQ answer holds only figures its sources hold", () => {
     ai: read("ai.json"),
     site: "",
   };
+  // A README-only repo's source is its README at the pinned SHA; offline, its chunks in corpus.json hold the same text.
+  const corpus = JSON.parse(readFileSync(new URL("../src/corpus.json", import.meta.url), "utf8")) as { chunks: Chunk[] };
+  const repo = { hal: "Halcyon FP&A", mcp: "Power BI MCP vs Claude dashboards", atl: "Atlas Analytics", rag: "RAG document chat" };
+  for (const [k, source] of Object.entries(repo))
+    text[k] = corpus.chunks.filter((c) => c.source === source && c.path === "README.md").map((c) => c.text).join("\n");
   for (const f of faq) {
     assert.ok(f.from.every((k) => k in text), `${f.id}: unknown source ${f.from.join(", ")}`);
     const check = numbersSupported(f.a, [{ text: f.from.map((k) => text[k]).join("\n") } as Chunk]);

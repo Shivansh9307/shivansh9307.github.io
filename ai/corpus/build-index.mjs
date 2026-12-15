@@ -197,9 +197,18 @@ const faq = JSON.parse(readFileSync(resolve(root, "src/content/faq.json"), "utf8
 // chip says "Profile", not "LinkedIn". Certification answers are only as good as that statement: keep it complete.
 // "ai" is the owner's AI statement (ai.json), chip "Profile". An entry may set its own href (the projects answers link to
 // GitHub, since the CV lists only two of the projects they name).
-const SOURCE_TEXT = { status: JSON.stringify(status), profile: JSON.stringify(status.certifications ?? {}), cv: JSON.stringify(cv), ai: JSON.stringify(ai), site: "" };
-const SOURCE_HREF = { status: status.source, profile: "/#experience", cv: "/Shivansh_Chauhan_CV.pdf", ai: ai.href, site: "/#contact" };
-const SOURCE_LABEL = { status: "LinkedIn", profile: "Profile", cv: "CV", ai: "Profile", site: "this page" };
+// A README-only repo (hal, mcp, atl, rag) can be a source too: its README at the pinned SHA, so an answer about one project
+// (halcyon-tools) is checked against, and cites, that project's own README rather than the Profile statement.
+const README_ONLY = ["hal", "mcp", "atl", "rag"];
+const readme = (k) => ({
+  text: show(k, "README.md"),
+  href: `https://github.com/${repos[k].slug}/blob/${repos[k].sha}/README.md`,
+  label: `${LABEL[k]} · README.md`,
+});
+const READMES = Object.fromEntries(README_ONLY.map((k) => [k, readme(k)]));
+const SOURCE_TEXT = { status: JSON.stringify(status), profile: JSON.stringify(status.certifications ?? {}), cv: JSON.stringify(cv), ai: JSON.stringify(ai), site: "", ...Object.fromEntries(README_ONLY.map((k) => [k, READMES[k].text])) };
+const SOURCE_HREF = { status: status.source, profile: "/#experience", cv: "/Shivansh_Chauhan_CV.pdf", ai: ai.href, site: "/#contact", ...Object.fromEntries(README_ONLY.map((k) => [k, READMES[k].href])) };
+const SOURCE_LABEL = { status: "LinkedIn", profile: "Profile", cv: "CV", ai: "Profile", site: "this page", ...Object.fromEntries(README_ONLY.map((k) => [k, READMES[k].label])) };
 for (const f of faq) {
   const unknown = f.from.filter((k) => !(k in SOURCE_TEXT));
   if (unknown.length) throw new Error(`faq ${f.id}: unknown source ${unknown.join(", ")}`);

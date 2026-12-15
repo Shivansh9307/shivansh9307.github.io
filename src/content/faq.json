@@ -92,6 +92,12 @@
     "href": "https://github.com/Shivansh9307"
   },
   {
+    "id": "halcyon-tools",
+    "q": ["What tools were used to build Halcyon?", "Did Halcyon use Data Goblins skills?", "how was Halcyon FP&A built", "Halcyon tools", "Halcyon tech stack", "did Halcyon use AI", "did Halcyon use agent skills", "did Halcyon use MCP", "Halcyon Claude Code", "Halcyon Tabular Editor", "Halcyon DAX Studio", "Halcyon pbir"],
+    "a": "Halcyon FP&A's README lists how it was built: the semantic model as TMDL files, checked with Tabular Editor 2; the report pages with the pbir command line, with no report file edited by hand; queries, timings and model size with the DAX Studio command line against Power BI Desktop; and the independent checks in Python with pandas. Shivansh built it with an AI coding assistant, Claude Code, working under Shivansh's direction: Shivansh set the design, approved each stage before the next began, and required every number to be checked by a calculation that shares no logic with the model. Halcyon FP&A's README does not mention Data Goblins skills, other agent skills or an MCP server, and names no AI tool besides Claude Code.",
+    "from": ["hal"]
+  },
+  {
     "id": "certifications",
     "q": ["Does Shivansh have any certifications?", "PL-300", "PL300", "is Shivansh Microsoft certified", "Power BI certification", "Microsoft Certified: Power BI Data Analyst Associate", "any certs", "certified data analyst", "Microsoft exams", "DP-600", "accreditations", "licences and certifications", "professional qualifications"],
     "a": "Shivansh does not currently hold any professional certifications. Microsoft PL-300 (Power BI Data Analyst Associate) is in progress. The Power BI skills PL-300 tests are shown in committed project work rather than a certificate: semantic modelling, DAX, Power Query and RLS in UK Group Finance Reporting and the Autonomous BI Engineering Agent.",

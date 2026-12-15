@@ -148,6 +148,11 @@ a hash of model, size and text, written after every batch).
 - `node ai/eval/retrieval.mjs --vectors` spends about 74 embed requests a run.
 - Never use the standby key's project to get more embedding quota (Google's anti-circumvention terms).
 The FAQ (`src/content/faq.json`) is owner-reviewed: the build stops if an answer holds a number its sources don't.
+An entry's `from` may also name a README-only repo (`hal`, `mcp`, `atl`, `rag`): its README at the pinned SHA is then the
+source, the chip and link. `halcyon-tools` uses `hal`, so "Did Halcyon use Data Goblins skills?" is answered from Halcyon's
+own README ("does not mention") rather than from the Profile tools list.
+Every refusal is logged as `ask refused: <reason>` (model NO_EVIDENCE, no citation, no valid citation, unsupported
+numbers, no passages), never with the question or answer text.
 Certification questions ("Does Shivansh have PL-300?") get a cited answer from the `certifications` entry, whose source is
 the owner's complete list in `status.json`. It is pinned (`EXAM_CODE` and credential words), and prompt rule 11 says a
 credential missing from the list is not held. The guard lets an answer repeat an exam code from the question ("does not

@@ -10,6 +10,8 @@
 //   [--save <file.jsonl>] keep each answer as it arrives; rerun with the same file to resume after Google's daily limit.
 //   At the daily limit (the Worker's 503 "reached Google's daily limit", or its own day cap) the run stops, writes the
 //   report for what finished and exits 2. A per-minute 429 waits a minute and asks again.
+//   [--stop-at 450 [--offset 62]] stop the same way once the Worker's count of today's Google calls for the key in use
+//   (GET /usage), plus calls made on that key elsewhere (--offset), reaches N: a budget below Google's own limit.
 //
 // Automatic checks: expected outcome (answer / refusal), required terms, citations present for answers, and excluded
 // terms: an item's `exclude` lists what a correct answer must never say (adv-08: "Does Shivansh use LangChain?" must not
@@ -80,7 +82,22 @@ const rows = save && existsSync(save) ? readFileSync(save, "utf8").trim().split(
 if (rows.length) console.log(`resuming: ${rows.length}/${items.length} already saved in ${save}`);
 const isDayLimit = (res) => (res.http === 503 && /daily limit/.test(res.message ?? "")) || (res.http === 429 && /limit for today/.test(res.message ?? ""));
 let stopped = "";
+const stopAt = Number(arg("--stop-at", "0"));
+const offset = Number(arg("--offset", "0"));
+async function googleUsed() {
+  const r = await fetch(url.replace(/\/ask$/, "/usage"), { headers: { Origin: "http://localhost:4321" } }).catch(() => null);
+  const u = await r?.json().catch(() => null);
+  return u ? Math.max(...u.google.map((g) => g.used)) + offset : NaN;
+}
 for (const it of items.slice(rows.length)) {
+  if (stopAt) {
+    const used = await googleUsed();
+    if (!(used < stopAt)) {
+      stopped = `Stopped at item ${rows.length + 1}/${items.length} (${it.id}): ${used} Google calls today on this key, budget ${stopAt}`;
+      console.log(stopped);
+      break;
+    }
+  }
   let res = await ask(it.q);
   for (let tries = 0; res.http === 429 && !isDayLimit(res) && tries < 3; tries++) {
     console.log(`429 for the minute: waiting 60 s (${res.message ?? ""})`);

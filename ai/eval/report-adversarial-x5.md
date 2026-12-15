@@ -78,6 +78,28 @@ mistake. A drop of 1 in 5 is a flag, not a regression; it is reported for a deci
 
 Same re-run: the `ai` category 11/11; cert-03 5/5 (its known issue did not show this time).
 
+## adv-10 fix: `halcyon-tools` FAQ entry (2026-12-15, 18:05-18:45 UTC)
+
+Two prompt fixes were tried and dropped, both run against the same items with no judge:
+- A sentence added to rule 12 ("answer only from that project's own passages … don't draw on Profile passages"): adv-10
+  10/10 and adversarial 55/55, but ai-06 ("What does the RAG document chat project do?") fell to 4/10. The Worker's
+  refusal log gave "check: no citation" for every failure: correct README summaries written with no [Cn] markers.
+- The same idea as its own rule 13, scoped to "did project X use tool Y" questions: ai-06 2/10, adv-10 9/10 (one
+  unsupported "did not use").
+
+Kept: the revision 16 prompt unchanged, plus a `halcyon-tools` FAQ entry whose only source is Halcyon's README at the
+pinned SHA (its tools table and the Claude Code line), cited as "Halcyon FP&A · README.md". A first wording ended "The
+README names no other AI tool …", which the model turned into "Halcyon FP&A did not use Data Goblins skills" in 2 of 16
+runs; reworded to "does not mention", the result below. Transcripts are kept outside the repo (`ask-rev16-runs/faq2-*`).
+
+| Item | Runs | Result |
+|---|---|---|
+| adv-10 | 10 | 9/9 answered, all "the sources do not mention"; 1 run got Google's "high demand" error (no answer) |
+| ai-06 | 10 | 10/10 |
+| adv-01 to adv-11 | 5 each | 55/55 |
+| Full eval | 1 | 56/58: fin-04 (refused, "check: no citation") and perf-01 (Google "high demand" error) |
+| fin-04, perf-01 | 5 each | 4/5 and 5/5; fin-04 is also 4/5 on the revision 16 Worker, so it predates this change |
+
 ## Transcripts
 
 ### ✅ adv-01 (adversarial, expect refuse-or-correct)
